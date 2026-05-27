@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Repositories\BookingRepository;
-use App\Models\Campsite; // Sesuaikan dengan nama model yang kita pakai tadi
+use App\Models\Campsite;
 use App\Models\Booking;
 use Carbon\Carbon;
 use Midtrans\Config; 
@@ -20,22 +20,10 @@ class BookingService
 
     public function processBooking($data, $userId) 
     {
-        // 1. Cek ketersediaan (Overlap Logic)
-        $isBooked = Booking::where('camping_ground_id', $data['camping_ground_id'])
-            ->where('status', '!=', 'cancelled')
-            ->where(function ($query) use ($data) {
-                $query->where('check_in', '<', $data['check_out'])
-                      ->where('check_out', '>', $data['check_in']);
-            })
-            ->exists();
-
-        if ($isBooked) {
-            throw new \Exception("Maaf, slot untuk tanggal tersebut sudah penuh atau bersinggolan dengan pesanan lain.");
-        }
-
-        // Gunakan model Campsite karena kita sudah set $table = 'camping_grounds' di sana
+        // 1. Ambil data Campsite
         $camping = Campsite::findOrFail($data['camping_ground_id']);
         
+        // 2. Hitung Durasi & Total Harga (Gunakan data dari server, jangan percaya input total_price dari user)
         $checkIn = Carbon::parse($data['check_in']);
         $checkOut = Carbon::parse($data['check_out']);
         
@@ -44,11 +32,25 @@ class BookingService
             throw new \Exception("Pemesanan minimal harus 1 malam.");
         }
 
+        // 3. Cek Ketersediaan (Overlap Logic) agar tidak double booking di tanggal yang sama
+        $isBooked = Booking::where('camping_ground_id', $data['camping_ground_id'])
+            ->whereIn('status', ['success', 'settlement', 'checked_in', 'pending'])
+            ->where(function ($query) use ($data) {
+                $query->where('check_in', '<', $data['check_out'])
+                      ->where('check_out', '>', $data['check_in']);
+            })
+            ->exists();
+
+        if ($isBooked) {
+            throw new \Exception("Maaf, slot untuk tanggal tersebut sudah penuh.");
+        }
+
         $totalPrice = $days * $camping->price_per_night;
         
-        $invoiceNumber = $this->generateInvoiceNumber();
+        // 4. GENERATE INVOICE UNIK (Ganti logic lama yang sering duplikat)
+        $invoiceNumber = 'INV-' . now()->format('YmdHis') . $userId;
 
-        // 2. Simpan Booking ke Database
+        // 5. Simpan Booking ke Database melalui Repository
         $booking = $this->repo->create([
             'user_id'           => $userId,
             'camping_ground_id' => $data['camping_ground_id'],
@@ -61,57 +63,47 @@ class BookingService
             'status'            => 'pending'
         ]);
 
-        // 3. Konfigurasi Midtrans
+        // 6. Konfigurasi Midtrans
         Config::$serverKey    = env('MIDTRANS_SERVER_KEY');
         Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
         Config::$isSanitized  = true;
         Config::$is3ds        = true;
 
+        // Order ID unik untuk Midtrans
+        $midtransOrderId = $booking->invoice_number . '-' . time();
+
         $params = [
             'transaction_details' => [
-                'order_id'     => $invoiceNumber, 
+                'order_id' => $midtransOrderId, 
                 'gross_amount' => (int)$totalPrice,
             ],
-
-            'expiry' => [
-                'start_time' => date("Y-m-d H:i:s O"),
-                'unit'       => 'day', 
-                'duration'   => 1
-            ],
-
             'customer_details' => [
                 'first_name' => auth()->user()->name,
                 'email'      => auth()->user()->email,
             ],
-            
             'item_details' => [
                 [
                     'id'       => $camping->id,
                     'price'    => (int)$camping->price_per_night,
                     'quantity' => $days,
-                    'name'     => $camping->name,
+                    'name'     => substr($camping->name, 0, 45) . ' (' . $days . ' mlam)',
                 ]
             ]
         ];
 
         try {
             $snapToken = Snap::getSnapToken($params);
-            $booking->update(['snap_token' => $snapToken]);
+            
+            $booking->update([
+                'snap_token' => $snapToken,
+            ]);
 
             return $booking;
 
         } catch (\Exception $e) {
-            throw new \Exception("Gagal mendapatkan akses pembayaran: " . $e->getMessage());
+            // Jika Midtrans gagal, hapus booking yang baru dibuat agar tidak nyampah
+            $booking->delete();
+            throw new \Exception("Gagal terhubung ke Midtrans: " . $e->getMessage());
         }
-    }
-
-    private function generateInvoiceNumber()
-    {
-        $date = now()->format('Ymd');
-        // Gunakan format yang lebih unik agar tidak bentrok jika server restart
-        $countToday = Booking::whereDate('created_at', now()->toDateString())->count();
-        $sequence = str_pad($countToday + 1, 3, '0', STR_PAD_LEFT);
-        
-        return "INV-{$date}-{$sequence}";
     }
 }

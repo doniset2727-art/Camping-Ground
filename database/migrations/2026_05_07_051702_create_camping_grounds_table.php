@@ -9,16 +9,16 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-    public function up(): void
+    public function up()
     {
         Schema::create('camping_grounds', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('slug')->unique(); // TAMBAHKAN BARIS INI
-            $table->string('category');
-            $table->integer('price_per_night');
+            $table->string('slug')->unique();
+            $table->string('category')->change();
+            $table->decimal('price_per_night', 12, 2);
             $table->integer('capacity');
-            $table->text('description');
+            $table->text('description')->nullable();
             $table->string('image')->nullable();
             $table->timestamps();
         });

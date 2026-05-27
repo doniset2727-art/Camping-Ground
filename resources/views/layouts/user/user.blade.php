@@ -2,18 +2,23 @@
 <html lang="id" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    {{-- Meta Viewport ini kunci utama agar E-Ticket tampil bagus di HP --}}
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>@yield('title', 'PineRiver - Experience The Nature')</title>
+    
+    {{-- Update Title sesuai Business Plan --}}
+    <title>@yield('title', 'Skyline Healing Ground - Elevating Your Soul')</title>
     
     {{-- Vite Assets --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     
     {{-- Fonts & Icons --}}
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    {{-- PENTING: Font Awesome untuk Ikon di Tombol Filter --}}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     
-    {{-- Select2 --}}
+    {{-- Select2 untuk Form Booking yang lebih Pro --}}
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     
@@ -23,45 +28,73 @@
             scroll-behavior: smooth; 
             -webkit-font-smoothing: antialiased;
         }
-        {{-- Custom scrollbar agar lebih aesthetic --}}
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #f1f1f1; }
-        ::-webkit-scrollbar-thumb { background: #059669; border-radius: 10px; }
+        {{-- Custom scrollbar Emerald agar senada dengan Skyline --}}
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f8fafc; }
+        ::-webkit-scrollbar-thumb { 
+            background: #10b981; 
+            border-radius: 10px; 
+        }
+        ::-webkit-scrollbar-thumb:hover { background: #059669; }
+
+        /* Animasi halusan untuk Alert */
+        .alert-animate {
+            animation: slideIn 0.5s ease forwards;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
     </style>
 </head>
-<body class="bg-gray-50 flex flex-col min-h-screen antialiased text-slate-900">
+<body class="bg-white flex flex-col min-h-screen antialiased text-slate-900">
 
     {{-- Navbar Utama --}}
     @include('layouts.user.partials.navbar')
 
-    <main class="flex-grow">
-        {{-- Section Alert: Dibuat lebih rapih posisinya --}}
-        <div class="max-w-7xl mx-auto px-4 md:px-20 mt-6 pointer-events-none">
-            <div class="fixed top-24 right-4 md:right-20 z-[9999] w-full max-w-sm pointer-events-auto">
-                @if(session('success'))
-                    <div class="alert alert-success shadow-2xl rounded-2xl text-white font-bold mb-4 animate-in fade-in slide-in-from-top-4 duration-300">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        <span>{{ session('success') }}</span>
-                    </div>
-                @endif
+    <main class="flex-grow"> {{-- Tambah padding top agar konten tidak tertutup navbar fixed --}}
+        
+        {{-- Alert System (Notification) --}}
+        <div class="fixed top-24 right-6 z-[9999] w-full max-w-sm pointer-events-none">
+            @if(session('success'))
+                <div class="alert-animate pointer-events-auto bg-emerald-600 text-white shadow-2xl rounded-2xl p-4 mb-4 flex items-center gap-3 border border-emerald-400/20">
+                    <i class="fas fa-check-circle text-xl"></i>
+                    <span class="font-bold text-sm">{{ session('success') }}</span>
+                </div>
+            @endif
 
-                @if(session('error'))
-                    <div class="alert alert-error shadow-2xl rounded-2xl text-white font-bold animate-in fade-in slide-in-from-top-4 duration-300">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        <span>{{ session('error') }}</span>
-                    </div>
-                @endif
-            </div>
+            @if(session('error'))
+                <div class="alert-animate pointer-events-auto bg-rose-600 text-white shadow-2xl rounded-2xl p-4 flex items-center gap-3 border border-rose-400/20">
+                    <i class="fas fa-exclamation-triangle text-xl"></i>
+                    <span class="font-bold text-sm">{{ session('error') }}</span>
+                </div>
+            @endif
         </div>
         
         {{-- Konten Dinamis --}}
         @yield('content')
+        
     </main>
 
-    {{-- Footer Utama --}}
-    @include('layouts.user.partials.footer')
+    {{-- Footer Utama (Pastikan filenya ada di path ini) --}}
+    {{-- Logika: Tampilkan footer HANYA jika ini halaman Home --}}
+    @if(Route::currentRouteName() == 'home')
+        @include('layouts.user.partials.footer')
+    @endif
 
-    {{-- Stack khusus untuk script tambahan di halaman tertentu --}}
+    {{-- Script tambahan --}}
     @stack('scripts')
+    
+    <script>
+        $(document).ready(function() {
+            // Inisialisasi Select2 jika ada di halaman booking
+            $('.select2').select2();
+            
+            // Auto hide alert setelah 5 detik
+            setTimeout(function() {
+                $('.alert-animate').fadeOut('slow');
+            }, 5000);
+        });
+    </script>
 </body>
 </html>

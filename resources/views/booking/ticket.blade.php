@@ -1,67 +1,102 @@
-@extends('layouts.user.user') 
+@extends('layouts.user.user')
+
+@section('title', 'E-Ticket #' . $booking->invoice_number)
 
 @section('content')
-<div class="min-h-screen bg-emerald-900 py-12 px-6 flex flex-col items-center">
+<div class="min-h-screen bg-emerald-900 py-24 px-6 flex flex-col items-center">
     
-    {{-- Tombol Kembali --}}
-    <div class="w-full max-w-sm mb-6">
-        <a href="{{ route('bookings.history') }}" class="text-emerald-100 flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            Kembali
+    {{-- Navigasi & Aksi --}}
+    <div class="w-full max-w-sm mb-6 flex justify-between items-center">
+        <a href="{{ route('bookings.history') }}" class="text-emerald-100 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest hover:text-white transition-all">
+            <i class="fas fa-arrow-left"></i> Kembali
         </a>
+        
+        {{-- Tombol Cetak/Download (Nanti bisa dihubungkan ke DOMPDF) --}}
+        <button onclick="window.print()" class="bg-emerald-800 text-emerald-100 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-all shadow-lg border border-emerald-700">
+            <i class="fas fa-download mr-1"></i> Simpan PDF
+        </button>
     </div>
 
     {{-- KARTU TIKET --}}
-    <div class="w-full max-w-sm bg-white rounded-[2.5rem] overflow-hidden shadow-2xl">
-        {{-- Sisi Atas: Info Camp --}}
-        <div class="p-8 pb-6 text-center border-b-2 border-dashed border-gray-100 relative">
-            {{-- Bulatan Lubang Tiket (Kiri & Kanan) --}}
-            <div class="absolute -bottom-4 -left-4 w-8 h-8 bg-emerald-900 rounded-full"></div>
-            <div class="absolute -bottom-4 -right-4 w-8 h-8 bg-emerald-900 rounded-full"></div>
+    <div class="w-full max-w-sm bg-white rounded-[3rem] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.3)] transform transition-transform hover:scale-[1.02]">
+        
+        {{-- Sisi Atas: Header Info --}}
+        <div class="p-10 pb-8 text-center border-b-2 border-dashed border-slate-100 relative">
+            {{-- Bulatan Lubang Tiket (Estetik) --}}
+            <div class="absolute -bottom-4 -left-4 w-8 h-8 bg-emerald-900 rounded-full shadow-inner"></div>
+            <div class="absolute -bottom-4 -right-4 w-8 h-8 bg-emerald-900 rounded-full shadow-inner"></div>
 
-            <div class="inline-block px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-600 text-[10px] font-black uppercase tracking-widest mb-4">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-50 text-emerald-600 text-[9px] font-black uppercase tracking-widest mb-6">
+                <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
                 Booking Confirmed
             </div>
             
-            <h1 class="text-3xl font-black text-slate-900 tracking-tighter uppercase italic mb-1">{{ $booking->campsite->name }}</h1>
-            <p class="text-slate-400 text-xs font-bold uppercase tracking-widest mb-6">#{{ $booking->invoice_number }}</p>
+            <h1 class="text-3xl font-black text-slate-900 tracking-tighter uppercase italic mb-1 leading-none">
+                {{ $booking->campsite->name }}
+            </h1>
+            <p class="text-slate-400 text-[10px] font-bold uppercase tracking-[0.3em] mb-8 italic">
+                Invoice: #{{ $booking->invoice_number }}
+            </p>
 
-            <div class="grid grid-cols-2 gap-4 text-left bg-gray-50 rounded-2xl p-4">
+            <div class="grid grid-cols-2 gap-y-6 gap-x-4 text-left bg-slate-50 rounded-[2rem] p-6 border border-slate-100">
                 <div>
-                    <p class="text-[9px] font-black text-gray-400 uppercase mb-1">Check In</p>
-                    <p class="text-sm font-black text-slate-800">{{ \Carbon\Carbon::parse($booking->check_in)->format('d M Y') }}</p>
+                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Check In</p>
+                    <p class="text-xs font-black text-slate-800 italic uppercase">{{ \Carbon\Carbon::parse($booking->check_in)->format('d M Y') }}</p>
                 </div>
                 <div>
-                    <p class="text-[9px] font-black text-gray-400 uppercase mb-1">Check Out</p>
-                    <p class="text-sm font-black text-slate-800">{{ \Carbon\Carbon::parse($booking->check_out)->format('d M Y') }}</p>
+                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Check Out</p>
+                    <p class="text-xs font-black text-slate-800 italic uppercase">{{ \Carbon\Carbon::parse($booking->check_out)->format('d M Y') }}</p>
                 </div>
-                <div class="mt-2">
-                    <p class="text-[9px] font-black text-gray-400 uppercase mb-1">Guest</p>
-                    <p class="text-sm font-black text-slate-800">{{ $booking->guest_count }} People</p>
+                <div>
+                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Guest Log</p>
+                    <p class="text-xs font-black text-slate-800 italic uppercase">{{ $booking->guest_count }} People</p>
                 </div>
-                <div class="mt-2">
-                    <p class="text-[9px] font-black text-gray-400 uppercase mb-1">Status</p>
-                    <p class="text-sm font-black text-emerald-600 uppercase">Paid / Lunas</p>
+                <div>
+                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Payment</p>
+                    <p class="text-[10px] font-black text-emerald-600 uppercase italic">Paid / Lunas</p>
                 </div>
             </div>
         </div>
 
-        {{-- Sisi Bawah: QR Code --}}
-        <div class="p-8 pt-10 text-center">
-            {{-- Placeholder QR Code (Kamu bisa pakai package SimpleQRCode nanti) --}}
-            <div class="w-40 h-40 bg-gray-100 mx-auto rounded-2xl flex items-center justify-center border-2 border-emerald-50 mb-4">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={{ route('admin.verify', $booking->invoice_number) }}" alt="QR Code">
+        {{-- Sisi Bawah: QR Code Area --}}
+        <div class="p-10 pt-12 text-center bg-white">
+            <div class="relative inline-block p-4 bg-white border-2 border-slate-50 rounded-[2.5rem] shadow-sm mb-6">
+                {{-- QR Code API --}}
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={{ route('admin.verify', $booking->invoice_number) }}" 
+                     alt="QR Code Verification" 
+                     class="w-40 h-40 object-contain">
             </div>
-            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-[0.3em]">Scan to Verify</p>
+            
+            <p class="text-[9px] font-black text-slate-400 uppercase tracking-[0.4em] mb-2">Scan to Verify</p>
+            <p class="text-[8px] font-bold text-slate-300 uppercase tracking-widest leading-relaxed px-4">
+                Tunjukkan kode ini kepada petugas di pintu masuk Skyline Grounds.
+            </p>
         </div>
         
-        <div class="bg-slate-900 p-4 text-center">
-            <p class="text-emerald-400 text-[9px] font-black uppercase tracking-widest">PineRiver Family Camp - Nature Calling</p>
+        {{-- Footer Tiket --}}
+        <div class="bg-slate-900 p-5 text-center">
+            <p class="text-emerald-400 text-[9px] font-black uppercase tracking-[0.2em] italic">
+                Skyline Grounds — Nature Calling.
+            </p>
         </div>
     </div>
 
-    <p class="mt-8 text-emerald-100/50 text-[10px] text-center px-10">
-        Silakan tunjukkan QR Code ini kepada petugas loket saat tiba di lokasi untuk proses check-in.
+    <p class="mt-8 text-emerald-100/30 text-[9px] font-bold text-center px-12 leading-relaxed uppercase tracking-widest">
+        Diterbitkan oleh Skyline Grounds <br>
+        Digital Booking System v2.0
     </p>
 </div>
+
+{{-- CSS Khusus Cetak --}}
+<style>
+    @media print {
+        nav, footer, .bg-emerald-800, a { display: none !important; }
+        .min-h-screen { background: white !important; padding: 0 !important; }
+        .shadow-2xl { shadow: none !important; }
+        .bg-emerald-900 { background: white !important; }
+    }
+</style>
 @endsection

@@ -12,7 +12,16 @@
 </div>
 
 <div class="max-w-4xl bg-white rounded-[2.5rem] shadow-sm border border-slate-100 p-10">
-    {{-- PENTING: Gunakan enctype="multipart/form-data" agar bisa upload file --}}
+    
+    @if ($errors->any())
+        <div class="bg-red-100 text-red-600 p-4 rounded-2xl mb-5">
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     <form action="{{ route('admin.campsites.store') }}" method="POST" enctype="multipart/form-data">
         @csrf
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -35,14 +44,22 @@
                 <input type="number" name="capacity" placeholder="4" class="w-full px-5 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-slate-700" required>
             </div>
 
-            {{-- Category / Lokasi --}}
+            {{-- REVISI: SINKRONISASI KATEGORI --}}
             <div class="flex flex-col gap-2">
                 <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">Kategori Area</label>
-                <select name="category" class="w-full px-5 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-slate-700 appearance-none">
-                    <option value="River Side">River Side</option>
-                    <option value="Forest Area">Forest Area</option>
-                    <option value="Mountain View">Mountain View</option>
-                </select>
+                <div class="relative">
+                    <select name="category" class="w-full px-5 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-slate-700 appearance-none" required>
+                        <option value="" disabled selected>Pilih Kategori</option>
+                        <option value="Regular Camp">Regular Camp (Lahan Saja)</option>
+                        <option value="Glamping">Glamping (Fasilitas Lengkap)</option>
+                        <option value="Explore Slots">Explore Slots (Hidden Gem)</option>
+                    </select>
+                    <div class="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+                </div>
             </div>
 
             {{-- Upload Foto --}}
@@ -61,7 +78,6 @@
                             <p class="text-[10px] text-slate-300">Format: JPG, PNG, JPEG (Max. 2MB)</p>
                         </div>
                     </label>
-                    {{-- Preview Nama File (Opsional via JS) --}}
                     <p id="fileName" class="text-[10px] font-bold text-emerald-600 uppercase tracking-tighter hidden italic"></p>
                 </div>
             </div>

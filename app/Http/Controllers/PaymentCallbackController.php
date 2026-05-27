@@ -13,31 +13,45 @@ class PaymentCallbackController extends Controller
      */
     public function handle(Request $request)
     {
-        // 1. Ambil data mentah dari Midtrans
-        $serverKey = env('MIDTRANS_SERVER_KEY');
-        $orderId = $request->order_id; // Ini adalah invoice_number kita
-        $statusCode = $request->status_code;
-        $grossAmount = $request->gross_amount;
-        $transactionStatus = $request->transaction_status;
-        $type = $request->payment_type;
-        $fraud = $request->fraud_status;
+        // 1. Ambil data mentah dari Midtrans (Gunakan JSON decode agar lebih stabil)
+        $payload = $request->getContent();
+        $notification = json_decode($payload);
 
-        // 2. Keamanan: Validasi Signature Key agar tidak bisa dimanipulasi orang luar
+        $serverKey = env('MIDTRANS_SERVER_KEY');
+        $orderId = $notification->order_id; 
+        $statusCode = $notification->status_code;
+        $grossAmount = $notification->gross_amount;
+        $transactionStatus = $notification->transaction_status;
+        $type = $notification->payment_type;
+        $fraud = $notification->fraud_status;
+
+        // 2. Keamanan: Validasi Signature Key
         $signature = hash("sha512", $orderId . $statusCode . $grossAmount . $serverKey);
 
-        if ($signature !== $request->signature_key) {
-            Log::error("Peringatan: Ada percobaan akses ilegal ke Payment Callback! Invoice: " . $orderId);
+        if ($signature !== $notification->signature_key) {
+            Log::error("Peringatan: Signature Invalid! Ada percobaan akses ilegal. Order ID: " . $orderId);
             return response()->json(['message' => 'Invalid Signature'], 403);
         }
 
-        // 3. Cari data booking berdasarkan invoice_number (bukan ID)
-        $booking = Booking::where('invoice_number', $orderId)->first();
+        // 3. LOGIKA FIX: Ambil Invoice Number asli (Potong angka random di belakang)
+        // Dari "INV-20260514-001-88" menjadi "INV-20260514-001"
+        $parts = explode('-', $orderId);
+        if (count($parts) > 3) {
+            array_pop($parts); // Buang angka random terakhir
+            $invoiceNumber = implode('-', $parts);
+        } else {
+            $invoiceNumber = $orderId;
+        }
+
+        // 4. Cari data booking berdasarkan invoice_number hasil potongan
+        $booking = Booking::where('invoice_number', $invoiceNumber)->first();
 
         if (!$booking) {
+            Log::error("Booking tidak ditemukan untuk Invoice: " . $invoiceNumber);
             return response()->json(['message' => 'Booking tidak ditemukan'], 404);
         }
 
-        // 4. Logika Perubahan Status Berdasarkan Respon Midtrans
+        // 5. Logika Perubahan Status
         if ($transactionStatus == 'capture') {
             if ($type == 'credit_card') {
                 if ($fraud == 'challenge') {
@@ -47,17 +61,16 @@ class PaymentCallbackController extends Controller
                 }
             }
         } elseif ($transactionStatus == 'settlement') {
-            // PEMBAYARAN BERHASIL (Gopay, ShopeePay, VA, Alfamart, dll)
+            // PEMBAYARAN BERHASIL (Ini yang paling sering dipakai)
             $booking->update(['status' => 'success']);
             
         } elseif ($transactionStatus == 'pending') {
             $booking->update(['status' => 'pending']);
             
         } elseif ($transactionStatus == 'deny' || $transactionStatus == 'expire' || $transactionStatus == 'cancel') {
-            // PEMBAYARAN GAGAL ATAU KADALUARSA
             $booking->update(['status' => 'cancelled']);
         }
 
-        return response()->json(['message' => 'Callback berhasil diproses']);
+        return response()->json(['message' => 'Callback Skyline Grounds berhasil diproses']);
     }
 }

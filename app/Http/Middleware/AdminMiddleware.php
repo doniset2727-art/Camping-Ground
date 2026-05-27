@@ -5,32 +5,30 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-
+use Illuminate\Support\Facades\Auth;
 
 class AdminMiddleware
 {
     /**
      * Handle an incoming request.
      *
-     * @param  Closure(Request): (Response)  $next
+     * @param  \Illuminate\Http\Request  $request
+     * @param  \Closure  $next
+     * @return \Symfony\Component\HttpFoundation\Response
      */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
-        // Cek apakah user sudah login
-        if (auth()->check()) {
-            if (auth()->user()->role === 'admin' && !$request->is('admin/*')) {
-                return redirect()->route('admin.dashboard');
-            }
-
-            if (auth()->user()->role === 'admin') {
-                return $next($request);
-            }
+        // 1. Cek apakah user sudah login
+        if (!Auth::check()) {
+            return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
         }
 
-        if ($request->is('admin/*')) {
-            return redirect('/')->with('error', 'Akses ditolak!');
+        // 2. Cek apakah role-nya adalah admin
+        if (Auth::user()->role === 'admin') {
+            return $next($request);
         }
 
-        return $next($request);
+        // 3. Jika login tapi BUKAN admin, lempar balik ke home dengan pesan error
+        return redirect('/')->with('error', 'Akses ditolak! Area ini hanya untuk petugas Skyline.');
     }
 }
