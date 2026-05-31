@@ -12,8 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            // Kita tambahkan kolom avatar setelah kolom email
-            // nullable() artinya user boleh tidak punya foto (pakai default)
+            // Menambahkan kolom avatar setelah email
             $table->string('avatar')->nullable()->after('email');
         });
     }
@@ -24,7 +23,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            // Untuk menghapus kolom jika migration di-rollback
+            // Menghapus kolom jika migration di-rollback
             $table->dropColumn('avatar');
         });
     }

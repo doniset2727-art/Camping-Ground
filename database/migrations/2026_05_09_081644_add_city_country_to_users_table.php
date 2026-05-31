@@ -11,7 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Illuminate\Database\Schema\Blueprint $table) {
+        // Namespace dirapikan menjadi Blueprint saja
+        Schema::table('users', function (Blueprint $table) {
             $table->string('city')->nullable()->after('address');
             $table->string('country')->nullable()->after('city');
         });
@@ -23,7 +24,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            //
+            // Instruksi mutlak untuk menghapus kolom jika di-rollback
+            $table->dropColumn(['city', 'country']);
         });
     }
 };

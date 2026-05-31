@@ -38,15 +38,18 @@ class CampsiteSeeder extends Seeder
         ];
 
         foreach ($data as $item) {
-            \App\Models\Campsite::create([
-                'name' => $item['name'],
-                'slug' => \Illuminate\Support\Str::slug($item['name']),
-                'category' => $item['category'],
-                'price_per_night' => $item['price_per_night'],
-                'capacity' => $item['capacity'],
-                'description' => $item['description'],
-                'image' => $item['image'],
-            ]);
+            // AMAN: Menggunakan firstOrCreate agar jika nama slot sudah ada, data tidak akan digandakan
+            Campsite::firstOrCreate(
+                ['name' => $item['name']], // Kunci pengecekan keunikan data
+                [
+                    'slug'            => Str::slug($item['name']),
+                    'category'        => $item['category'],
+                    'price_per_night' => $item['price_per_night'],
+                    'capacity'        => $item['capacity'],
+                    'description'     => $item['description'],
+                    'image'           => $item['image'],
+                ]
+            );
         }
     }
 }

@@ -1,75 +1,89 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\BookingController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\CampsiteController;
+use App\Http\Controllers\{
+    BookingController, 
+    ProfileController, 
+    AuthController, 
+    ReviewController, 
+    BroadcastController,
+    LandingController,
+    Auth\SocialiteController
+};
+use App\Http\Controllers\Admin\{
+    DashboardController, 
+    CampsiteController
+};
 
 /*
 |--------------------------------------------------------------------------
-| Public Routes
+| 1. Public Routes
 |--------------------------------------------------------------------------
 */
-Route::get('/', function () {
-    $featuredCampsites = \App\Models\Campsite::all(); 
-    return view('frontend.landing', compact('featuredCampsites'));
-})->name('home');
+Route::get('/', [LandingController::class, 'index'])->name('home');
 
-// Auth System
-Route::controller(AuthController::class)->group(function () {
-    Route::get('/register', 'showRegister')->name('register');
-    Route::post('/register', 'register')->name('register.store');
+// Midtrans Callback (Webhook)
+Route::post('/booking/callback', [BookingController::class, 'callback'])->name('booking.callback');
+
+// Auth Group
+Route::prefix('auth')->controller(AuthController::class)->group(function () {
     Route::get('/login', 'showLogin')->name('login');
     Route::post('/login', 'login')->name('login.store');
-    Route::post('/logout', 'logout')->name('logout');
-    
-    Route::get('/forgot-password', 'showForgotPassword')->name('password.request');
-    Route::post('/forgot-password', 'sendResetLink')->name('password.email');
-    Route::get('/reset-password/{token}', 'showResetPassword')->name('password.reset');
-    Route::post('/reset-password', 'updatePassword')->name('password.update');
+    Route::get('/register', 'showRegister')->name('register');
+    Route::post('/register', 'register')->name('register.store');
+    // Rute Forgot Password (Placeholder untuk mencegah RouteNotFoundException)
+    Route::get('/forgot-password', fn() => view('auth.forgot-password'))->name('password.request');
+});
+
+// Google OAuth Group
+Route::prefix('auth')->controller(SocialiteController::class)->group(function () {
+    Route::get('/google', 'redirectToGoogle')->name('auth.google');
+    Route::get('/google/callback', 'handleGoogleCallback')->name('auth.google.callback');
 });
 
 /*
 |--------------------------------------------------------------------------
-| Member Area (Must be Logged In)
+| 2. Protected Member Area
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth')->group(function () {
-    
-    // Booking Management
-    Route::controller(BookingController::class)->group(function () {
-        // PENTING: Taruh POST di atas agar tidak bentrok dengan {slug}
-        Route::post('/booking/store', 'store')->name('bookings.store');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::prefix('bookings')->name('bookings.')->controller(BookingController::class)->group(function () {
+        Route::get('/history', 'history')->name('history');
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store'); 
         
-        Route::get('/booking', 'index')->name('bookings.index');
-        Route::get('/booking/detail/{slug}', 'show')->name('bookings.detail');
-        Route::any('/booking/success/{id}', [BookingController::class, 'success'])->name('booking.success');
-        Route::get('/booking/ticket/{id}', 'ticket')->name('bookings.ticket');
+        Route::get('/{id}/success', 'success')->name('success');
+        Route::get('/{id}/ticket', 'ticket')->name('ticket');
+        Route::post('/{id}/cancel', 'cancel')->name('cancel');
         
-        // User History & Action
-        Route::get('/riwayat', 'history')->name('bookings.history');
-        Route::post('/booking/{id}/cancel', 'cancel')->name('bookings.cancel');
+        // Wildcard diletakkan paling bawah agar tidak membajak rute statis
+        Route::get('/{slug}', 'show')->name('detail'); 
     });
 
-    // User Profile
-    Route::controller(ProfileController::class)->group(function () {
-        Route::get('/profile', 'edit')->name('profile.edit');
-        Route::post('/profile', 'update')->name('profile.update');
+    Route::prefix('profile')->name('profile.')->controller(ProfileController::class)->group(function () {
+        Route::get('/', 'edit')->name('edit');
+        Route::put('/', 'update')->name('update'); 
     });
+
+    Route::post('/reviews', [ReviewController::class, 'store'])->name('reviews.store');
 
     /*
     |--------------------------------------------------------------------------
-    | Admin Area (Staff Only)
+    | 3. Admin Area
     |--------------------------------------------------------------------------
     */
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
-        // Monitoring & Verification
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/verify/{invoice}', [DashboardController::class, 'verify'])->name('verify');
         
-        // Resource Management
+        Route::get('/bookings', [BookingController::class, 'adminIndex'])->name('bookings.index');
         Route::resource('campsites', CampsiteController::class);
+        
+        Route::prefix('broadcast')->name('broadcast.')->controller(BroadcastController::class)->group(function () {
+            Route::get('/', 'index')->name('form');
+            Route::post('/', 'send')->name('send');
+        });
     });
 });

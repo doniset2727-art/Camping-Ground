@@ -4,7 +4,13 @@
 <div class="min-h-screen bg-gray-50 flex items-center justify-center py-24 px-4">
     <div class="max-w-md w-full bg-white rounded-[3rem] shadow-2xl overflow-hidden border border-gray-100 p-10 text-center">
         
-        @if(strtolower($booking->status) == 'success' || strtolower($booking->status) == 'settlement')
+        @php
+            // FIX: Standardisasi Single Source of Truth
+            $siteData = $booking->campingGround;
+        @endphp
+
+        {{-- FIX: Memperluas cakupan status sukses sesuai standar Midtrans & Admin --}}
+        @if(in_array(strtolower($booking->status), ['success', 'settlement', 'capture', 'checked_in']))
             {{-- ========================================== --}}
             {{-- TAMPILAN JIKA PEMBAYARAN SUDAH BERHASIL    --}}
             {{-- ========================================== --}}
@@ -18,7 +24,7 @@
                 PEMBAYARAN BERHASIL!
             </h1>
             <p class="text-slate-400 font-medium mb-10 leading-relaxed">
-                Terima kasih! Pembayaran kamu sudah kami terima. Slot <span class="text-emerald-600 font-bold">{{ $booking->campsite->name }}</span> sudah resmi milikmu.
+                Terima kasih! Pembayaran kamu sudah kami terima. Slot <span class="text-emerald-600 font-bold">{{ $siteData->name ?? 'Skyline Ground' }}</span> sudah resmi milikmu.
             </p>
 
             <div class="bg-emerald-50 rounded-3xl p-6 mb-10 text-left space-y-3 border border-emerald-100">
@@ -32,7 +38,7 @@
                 </div>
             </div>
 
-            <a href="{{ route('bookings.history') }}" class="btn btn-block h-16 rounded-2xl bg-slate-900 text-white font-black text-lg border-none shadow-xl hover:bg-slate-800 transition-all hover:scale-105 uppercase mb-4 flex items-center justify-center">
+            <a href="{{ route('bookings.history') }}" class="btn btn-block h-16 rounded-2xl bg-slate-900 text-white font-black text-lg border-none shadow-xl hover:bg-slate-800 transition-all hover:scale-105 uppercase mb-4 flex items-center justify-center no-underline">
                 Lihat Riwayat Pesanan
             </a>
 
@@ -50,7 +56,7 @@
                 PESANAN DIBUAT!
             </h1>
             <p class="text-slate-400 font-medium mb-10 leading-relaxed">
-                Selesaikan pembayaran sekarang untuk mengamankan slot <span class="text-emerald-600 font-bold">{{ $booking->campsite->name }}</span> kamu sebelum hangus!
+                Selesaikan pembayaran sekarang untuk mengamankan slot <span class="text-emerald-600 font-bold">{{ $siteData->name ?? 'Skyline Ground' }}</span> kamu sebelum hangus!
             </p>
 
             <div class="bg-gray-50 rounded-3xl p-6 mb-10 text-left space-y-3 border border-gray-100">
@@ -64,17 +70,22 @@
                 </div>
             </div>
 
-            <button id="pay-button" class="btn btn-block h-16 rounded-2xl bg-emerald-600 text-white font-black text-lg border-none shadow-xl shadow-emerald-200 transition-all hover:scale-105 uppercase mb-4">
+            <button id="pay-button" class="w-full h-16 rounded-2xl bg-emerald-600 text-white font-black text-lg border-none shadow-xl shadow-emerald-200 transition-all hover:scale-105 uppercase mb-4 cursor-pointer">
                 Bayar Sekarang
             </button>
         @endif
         
-        <a href="{{ route('home') }}" class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] hover:text-emerald-600 transition-colors">Kembali ke Beranda</a>
+        <a href="{{ route('home') }}" class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] hover:text-emerald-600 transition-colors no-underline">Kembali ke Beranda</a>
     </div>
 </div>
 
-{{-- SCRIPT SNAP MIDTRANS --}}
-<script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}"></script>
+{{-- FIX: Dynamic Script URL based on Environment and Safe Client Key call via Config --}}
+@php
+    $midtransIsProduction = config('services.midtrans.is_production', false);
+    $midtransScriptUrl = $midtransIsProduction ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js';
+    $clientKey = config('services.midtrans.client_key') ?? config('midtrans.client_key');
+@endphp
+<script src="{{ $midtransScriptUrl }}" data-client-key="{{ $clientKey }}"></script>
 
 <script type="text/javascript">
     const payButton = document.getElementById('pay-button');
@@ -82,7 +93,6 @@
         payButton.addEventListener('click', function () {
             window.snap.pay('{{ $booking->snap_token }}', {
                 onSuccess: function(result){
-                    // Langsung arahkan ke riwayat setelah sukses bayar
                     window.location.href = "{{ route('bookings.history') }}";
                 },
                 onPending: function(result){

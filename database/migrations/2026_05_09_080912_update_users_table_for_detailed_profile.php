@@ -9,28 +9,24 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-  public function up(): void
+    public function up(): void
     {
-        Schema::table('users', function (Illuminate\Database\Schema\Blueprint $table) {
-            // Kita pecah name menjadi first_name dan last_name
-            $table->string('first_name')->after('id')->nullable();
+        // Namespace Blueprint dirapikan
+        Schema::table('users', function (Blueprint $table) {
+            // Ditempatkan setelah kolom 'name' bawaan Laravel agar struktur tetap rapi
+            $table->string('first_name')->after('name')->nullable();
             $table->string('last_name')->after('first_name')->nullable();
-            // Phone dan Address sudah kita buat tadi, tapi kita pastikan ada
-            if (!Schema::hasColumn('users', 'phone')) {
-                $table->string('phone')->nullable()->after('email');
-            }
-            if (!Schema::hasColumn('users', 'address')) {
-                $table->text('address')->nullable()->after('phone');
-            }
         });
     }
+
     /**
      * Reverse the migrations.
      */
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            //
+            // Instruksi rollback yang wajib ada
+            $table->dropColumn(['first_name', 'last_name']);
         });
     }
 };

@@ -1,143 +1,12 @@
 @extends('layouts.user.user') 
 
 @section('content')
-{{-- 1. HERO SECTION --}}
-<div id="home" class="relative min-h-screen flex items-center justify-center overflow-hidden">
-    <div class="absolute inset-0 z-0">
-        <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=90" class="w-full h-full object-cover" alt="Skyline Background">
-        <div class="absolute inset-0 bg-gradient-to-b from-black/80 via-black/30 to-slate-50"></div>
-    </div>
-
-    <div class="hero-content text-center text-white relative z-10 px-4">
-        <div class="max-w-5xl mx-auto">
-            <div class="inline-flex items-center gap-3 bg-white/10 backdrop-blur-md px-6 py-2 rounded-full border border-white/20 mb-8 shadow-xl">
-                <span class="text-xs md:text-sm font-bold tracking-[0.3em] text-emerald-400 uppercase leading-none">
-                    Premium Outdoor Hospitality
-                </span>
-            </div>
-            
-            <h1 class="text-6xl md:text-8xl font-black mb-6 leading-tight tracking-tighter italic uppercase">
-                SKYLINE <br> <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-300">HEALING GROUND.</span>
-            </h1>
-            
-            <p class="text-lg md:text-xl mb-10 opacity-80 max-w-2xl mx-auto font-light leading-relaxed italic">
-                "Elevating Your Soul, Connecting with Nature"<br>
-                Rasakan pengalaman camping eksklusif dengan sistem reservasi digital pertama di Puncak.
-            </p>
-
-            <div class="flex flex-col md:flex-row gap-4 justify-center items-center">
-                <a href="#explore" class="bg-emerald-600 hover:bg-emerald-500 text-white px-12 py-5 rounded-2xl shadow-2xl shadow-emerald-900/20 transition-all font-black text-lg italic uppercase tracking-widest">
-                    Explore Slots
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- 2. EXPLORE SECTION - Ditambahkan Explore Slots --}}
-<div id="explore" class="py-32 px-6 md:px-20 bg-slate-50/50">
-    <div class="max-w-7xl mx-auto">
-        <div class="flex flex-col items-center mb-20 text-center">
-            <span class="text-emerald-600 font-black tracking-[0.3em] uppercase text-[10px] mb-4">Discover Your Peace</span>
-            <h2 class="text-5xl md:text-6xl font-black tracking-tighter italic uppercase text-slate-900 mb-10">
-                Pilih <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-600">Healing Space</span> Anda
-            </h2>
-            
-            {{-- REVISI: FILTER BUTTONS (Ditambah Explore Slots) --}}
-            <div class="flex flex-wrap justify-center gap-6 mb-20">
-                <button onclick="filterSelection('all')" class="btn-filter active group">
-                    <div class="btn-content relative z-10 flex items-center justify-center">
-                        <i class="fas fa-th-large mr-2.5 transition-transform group-hover:scale-110"></i>
-                        <span>All Spots</span>
-                    </div>
-                    <div class="btn-glow"></div>
-                </button>
-
-                <button onclick="filterSelection('Regular Camp')" class="btn-filter group">
-                    <div class="btn-content relative z-10 flex items-center justify-center">
-                        <i class="fas fa-campground mr-2.5 transition-transform group-hover:scale-110"></i>
-                        <span>Regular Camp</span>
-                    </div>
-                    <div class="btn-glow"></div>
-                </button>
-
-                <button onclick="filterSelection('Glamping')" class="btn-filter group">
-                    <div class="btn-content relative z-10 flex items-center justify-center">
-                        <i class="fas fa-star mr-2.5 transition-transform group-hover:scale-110 text-yellow-400"></i>
-                        <span>Glamping Luxe</span>
-                    </div>
-                    <div class="btn-glow"></div>
-                </button>
-
-                {{-- TOMBOL BARU: Explore Slots --}}
-                <button onclick="filterSelection('Explore Slots')" class="btn-filter group">
-                    <div class="btn-content relative z-10 flex items-center justify-center">
-                        <i class="fas fa-compass mr-2.5 transition-transform group-hover:scale-110 text-cyan-400"></i>
-                        <span>Explore Slots</span>
-                    </div>
-                    <div class="btn-glow"></div>
-                </button>
-            </div>
-
-        {{-- Grid Kartu Area --}}
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
-            @forelse($featuredCampsites as $site)
-            {{-- REVISI: Menghilangkan spasi pada class category agar JS filter berjalan mulus --}}
-            <div class="filter-item {{ str_replace(' ', '-', $site->category) }} group relative bg-white rounded-[3.5rem] overflow-hidden shadow-2xl shadow-slate-200/60 border border-white transition-all duration-700 hover:-translate-y-5">
-                
-                {{-- Foto --}}
-                <div class="h-[480px] relative overflow-hidden">
-                    <img src="{{ asset('uploads/campsites/' . $site->image) }}" 
-                         class="w-full h-full object-cover grayscale-[10%] group-hover:grayscale-0 group-hover:scale-110 transition-all duration-1000"
-                         onerror="this.src='https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=800&q=80'">
-                    
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity"></div>
-                    
-                    <div class="absolute top-8 left-8">
-                        <span class="bg-emerald-500 text-white px-5 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg italic">
-                            {{ $site->category }}
-                        </span>
-                    </div>
-
-                    <div class="absolute bottom-10 left-10 right-10 text-white">
-                        <h3 class="text-3xl font-black italic mb-3 leading-tight uppercase tracking-tighter">{{ $site->name }}</h3>
-                        
-                        <div class="flex items-center gap-4 mb-6 opacity-80 group-hover:opacity-100 transition-opacity">
-                            <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-400">
-                                Max {{ $site->capacity }} Pers
-                            </span>
-                            <span class="w-1.5 h-1.5 bg-white/20 rounded-full"></span>
-                            <span class="text-[10px] font-bold uppercase tracking-widest text-white/80 italic">Verified Area</span>
-                        </div>
-                        
-                        <div class="flex items-center justify-between pt-6 border-t border-white/10">
-                            <div>
-                                <p class="text-[9px] font-black text-white/40 uppercase tracking-[0.2em] mb-1 leading-none">Rate /Night</p>
-                                <span class="text-2xl font-black italic text-emerald-400">Rp {{ number_format($site->price_per_night, 0, ',', '.') }}</span>
-                            </div>
-                            <a href="{{ route('bookings.detail', $site->slug) }}" class="w-14 h-14 bg-white text-slate-900 rounded-full flex items-center justify-center hover:bg-emerald-500 hover:text-white transition-all shadow-xl">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                                </svg>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            @empty
-                <div class="col-span-full py-24 text-center bg-white rounded-[3rem] border-2 border-dashed border-slate-200">
-                    <p class="text-slate-400 font-bold italic tracking-widest uppercase">Belum Ada Area Healing Tersedia</p>
-                </div>
-            @endforelse
-        </div>
-    </div>
-</div>
-
+{{-- BLOK CSS KHUSUS HALAMAN LANDING --}}
 <style>
     .btn-filter {
         @apply relative px-9 py-4 rounded-3xl font-black text-[11px] uppercase tracking-[0.2em] 
                transition-all duration-500 bg-white border-2 border-slate-100 text-slate-500
-               shadow-lg shadow-slate-100/70 overflow-hidden;
+               shadow-lg shadow-slate-100/70 overflow-hidden cursor-pointer;
     }
     .btn-filter:hover {
         @apply -translate-y-2 border-emerald-200 text-emerald-600 scale-105;
@@ -159,35 +28,250 @@
     }
 </style>
 
-<script>
-    function filterSelection(c) {
-        var x, i;
-        x = document.getElementsByClassName("filter-item");
-        
-        // REVISI: Normalisasi input kategori (ganti spasi dengan strip untuk class matching)
-        var filterClass = c.replace(/ /g, "-");
-        if (c == "all") filterClass = "";
-        
-        for (i = 0; i < x.length; i++) {
-            x[i].classList.add("hidden");
-            x[i].classList.remove("block");
+{{-- 1. HERO SECTION --}}
+<div id="home" class="relative min-h-screen flex items-center justify-center overflow-hidden">
+    <div class="absolute inset-0 z-0">
+        <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=90" class="w-full h-full object-cover" alt="Skyline Background">
+        <div class="absolute inset-0 bg-gradient-to-b from-black/80 via-black/30 to-slate-50"></div>
+    </div>
+
+    <div class="hero-content text-center text-white relative z-10 px-4 mt-16">
+        <div class="max-w-5xl mx-auto">
+            <div class="inline-flex items-center gap-3 bg-white/10 backdrop-blur-md px-6 py-2 rounded-full border border-white/20 mb-8 shadow-xl">
+                <span class="text-xs md:text-sm font-bold tracking-[0.3em] text-emerald-400 uppercase leading-none">
+                    Premium Outdoor Hospitality
+                </span>
+            </div>
             
-            // Mencari kecocokan class
-            if (x[i].className.indexOf(filterClass) > -1) {
-                x[i].classList.remove("hidden");
-                x[i].classList.add("block");
+            <h1 class="text-6xl md:text-8xl font-black mb-6 leading-tight tracking-tighter italic uppercase">
+                SKYLINE <br> <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-300">HEALING GROUND.</span>
+            </h1>
+            
+            <p class="text-lg md:text-xl mb-10 opacity-80 max-w-2xl mx-auto font-light leading-relaxed italic">
+                "Elevating Your Soul, Connecting with Nature"<br>
+                Rasakan pengalaman camping eksklusif dengan sistem reservasi digital pertama di Puncak.
+            </p>
+
+            <div class="flex flex-col md:flex-row gap-4 justify-center items-center">
+                <a href="#explore" class="bg-emerald-600 hover:bg-emerald-500 text-white px-12 py-5 rounded-2xl shadow-2xl shadow-emerald-900/20 transition-all font-black text-lg italic uppercase tracking-widest no-underline">
+                    Explore Slots
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- 2. EXPLORE SECTION --}}
+<div id="explore" class="py-32 px-6 md:px-20 bg-slate-50/50">
+    <div class="max-w-7xl mx-auto">
+        <div class="flex flex-col items-center mb-20 text-center">
+            <span class="text-emerald-600 font-black tracking-[0.3em] uppercase text-[10px] mb-4">Discover Your Peace</span>
+            <h2 class="text-5xl md:text-6xl font-black tracking-tighter italic uppercase text-slate-900 mb-10">
+                Pilih <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-600">Healing Space</span> Anda
+            </h2>
+            
+            {{-- FILTER BUTTONS --}}
+            <div class="flex flex-wrap justify-center gap-4 sm:gap-6 mb-20">
+                <button type="button" onclick="window.filterSelection('all')" class="btn-filter active group" data-target="all">
+                    <div class="btn-content relative z-10 flex items-center justify-center">
+                        <i class="fas fa-th-large mr-2.5 transition-transform group-hover:scale-110"></i>
+                        <span>All Spots</span>
+                    </div>
+                    <div class="btn-glow"></div>
+                </button>
+
+                <button type="button" onclick="window.filterSelection('Regular Camp')" class="btn-filter group" data-target="Regular Camp">
+                    <div class="btn-content relative z-10 flex items-center justify-center">
+                        <i class="fas fa-campground mr-2.5 transition-transform group-hover:scale-110"></i>
+                        <span>Regular Camp</span>
+                    </div>
+                    <div class="btn-glow"></div>
+                </button>
+
+                <button type="button" onclick="window.filterSelection('Glamping')" class="btn-filter group" data-target="Glamping">
+                    <div class="btn-content relative z-10 flex items-center justify-center">
+                        <i class="fas fa-star mr-2.5 transition-transform group-hover:scale-110 text-yellow-400"></i>
+                        <span>Glamping Luxe</span>
+                    </div>
+                    <div class="btn-glow"></div>
+                </button>
+
+                <button type="button" onclick="window.filterSelection('Explore Slots')" class="btn-filter group" data-target="Explore Slots">
+                    <div class="btn-content relative z-10 flex items-center justify-center">
+                        <i class="fas fa-compass mr-2.5 transition-transform group-hover:scale-110 text-cyan-400"></i>
+                        <span>Explore Slots</span>
+                    </div>
+                    <div class="btn-glow"></div>
+                </button>
+            </div>
+        </div>
+
+        {{-- Grid Kartu Katalog Area --}}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 mb-32" id="portfolio-grid">
+            {{-- FIX JARING PENGAMAN: Antisipasi jika nama variabel yang dipassing controller berbeda --}}
+            @forelse(($featuredCampsites ?? $campingGrounds ?? []) as $site)
+            <div class="filter-item group relative bg-white rounded-[3.5rem] overflow-hidden shadow-2xl shadow-slate-200/60 border border-white transition-all duration-700 hover:-translate-y-5 block" data-category="{{ $site->category }}">
+                
+                {{-- Foto Slot --}}
+                <div class="h-[480px] relative overflow-hidden">
+                    <img src="{{ asset('uploads/campsites/' . $site->image) }}" 
+                         class="w-full h-full object-cover grayscale-[10%] group-hover:grayscale-0 group-hover:scale-110 transition-all duration-1000"
+                         alt="{{ $site->name }}"
+                         onerror="this.src='https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=800&q=80'">
+                    
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity"></div>
+                    
+                    <div class="absolute top-8 left-8">
+                        <span class="bg-emerald-500 text-white px-5 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg italic">
+                            {{ $site->category ?? 'Spot Area' }}
+                        </span>
+                    </div>
+
+                    <div class="absolute bottom-10 left-10 right-10 text-white">
+                        <h3 class="text-3xl font-black italic mb-3 leading-tight uppercase tracking-tighter">{{ $site->name }}</h3>
+                        
+                        <div class="flex items-center gap-4 mb-6 opacity-80 group-hover:opacity-100 transition-opacity">
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-400">
+                                Max {{ $site->capacity }} Pers
+                            </span>
+                            <span class="w-1.5 h-1.5 bg-white/20 rounded-full"></span>
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-white/80 italic">Verified Area</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between pt-6 border-t border-white/10">
+                            <div>
+                                <p class="text-[9px] font-black text-white/40 uppercase tracking-[0.2em] mb-1 leading-none">Rate /Night</p>
+                                <span class="text-2xl font-black italic text-emerald-400">Rp {{ number_format($site->price_per_night, 0, ',', '.') }}</span>
+                            </div>
+                            
+                            {{-- FIX AMAN: Fallback ke ID jika slug tidak ada --}}
+                            <a href="{{ route('bookings.detail', $site->slug ?? $site->id) }}" class="w-14 h-14 bg-white text-slate-900 rounded-full flex items-center justify-center hover:bg-emerald-500 hover:text-white transition-all shadow-xl no-underline">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @empty
+                <div class="col-span-full py-24 text-center bg-white rounded-[3rem] border-2 border-dashed border-slate-200">
+                    <p class="text-slate-400 font-bold italic tracking-widest uppercase">Belum Ada Area Healing Tersedia</p>
+                </div>
+            @endforelse
+        </div>
+    </div>
+</div>
+
+{{-- 3. INTERACTIVE TESTIMONIALS SECTION --}}
+<section id="reviews" class="py-32 bg-[#F8FAFC] relative overflow-hidden border-t border-slate-100/60">
+    <div class="absolute top-0 left-1/4 w-[30rem] h-[30rem] bg-emerald-500/5 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute bottom-0 right-1/4 w-[30rem] h-[30rem] bg-teal-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="max-w-6xl mx-auto px-6 relative z-10">
+        
+        {{-- SECTION TITLE --}}
+        <div class="text-center mb-20">
+            <div class="inline-flex items-center gap-2 bg-emerald-50 text-emerald-600 px-4 py-2 rounded-full mb-4 shadow-sm border border-emerald-100/60">
+                <i class="fas fa-comments text-xs"></i>
+                <span class="text-[10px] font-black uppercase tracking-[0.2em] leading-none">Explorer Testimonials</span>
+            </div>
+            <h2 class="text-4xl md:text-5xl font-black italic tracking-tighter uppercase text-slate-900 leading-tight">
+                Beri Ulasan <span class="text-emerald-500">Pertualangan Anda</span>
+            </h2>
+            <p class="text-slate-400 mt-3 text-xs font-bold uppercase tracking-widest italic max-w-md mx-auto leading-relaxed">
+                Cerita nyata dari mereka yang telah merasakan magisnya malam di Skyline Grounds.
+            </p>
+        </div>
+
+        {{-- DISPLAY KARTU REVIEW USER DARI DATABASE --}}
+        @if(isset($latestReviews) && $latestReviews->count() > 0)
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                @foreach($latestReviews as $review)
+                <div class="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-slate-200/40 border border-slate-50 flex flex-col justify-between transition-all duration-500 hover:shadow-2xl hover:-translate-y-2 group">
+                    
+                    <div>
+                        {{-- STAR RATING --}}
+                        <div class="flex items-center gap-1 text-amber-400 mb-5">
+                            @for($i = 1; $i <= 5; $i++)
+                                @if($i <= $review->rating)
+                                    <i class="fas fa-star text-sm"></i>
+                                @else
+                                    <i class="far fa-star text-sm text-slate-200"></i>
+                                @endif
+                            @endfor
+                        </div>
+
+                        {{-- ISI ULASAN USER (Aman dari XSS karena blade {{ }}) --}}
+                        <p class="text-slate-600 font-medium text-sm leading-relaxed italic mb-6 before:content-['\201C'] after:content-['\201D']">
+                            {{ $review->comment }}
+                        </p>
+                    </div>
+
+                    {{-- FOOTER KARTU REVIEW --}}
+                    <div class="flex items-center gap-4 pt-6 border-t border-slate-100 mt-auto">
+                        <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-emerald-500/20 bg-slate-50 flex-shrink-0 shadow-inner">
+                            <img src="{{ $review->user->avatar && file_exists(public_path('uploads/avatars/'.$review->user->avatar)) ? asset('uploads/avatars/'.$review->user->avatar) : 'https://ui-avatars.com/api/?name='.urlencode($review->user->name).'&background=10b981&color=fff&bold=true' }}" 
+                                 class="w-full h-full object-cover" alt="User Avatar">
+                        </div>
+                        
+                        <div>
+                            <h4 class="font-black text-slate-900 text-sm leading-none uppercase tracking-tight">
+                                {{ $review->user->name }}
+                            </h4>
+                            <p class="text-[10px] font-bold text-emerald-500 uppercase tracking-widest mt-2 flex items-center gap-1 leading-none italic">
+                                <i class="fas fa-campground text-[9px]"></i>
+                                {{-- FIX RELASI: Menyesuaikan Arsitektur Baru --}}
+                                {{ $review->campingGround->name ?? 'Skyline Slot' }}
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+                @endforeach
+            </div>
+        @else
+            {{-- EMPTY TESTIMONIALS STATE --}}
+            <div class="bg-white rounded-[3rem] p-16 border-2 border-dashed border-slate-200 text-center max-w-xl mx-auto flex flex-col items-center shadow-sm">
+                <div class="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-2xl flex items-center justify-center text-xl mb-4 animate-pulse">
+                    <i class="fas fa-star"></i>
+                </div>
+                <h3 class="text-lg font-black italic text-slate-800 uppercase tracking-tight">Menanti Jejak Pertama</h3>
+                <p class="text-xs text-slate-400 font-semibold mt-2 max-w-sm leading-relaxed">Belum ada ulasan yang diterbitkan. Jadilah petualang pertama yang memberikan ulasan petualangan setelah di-scan petugas kasir lapangan!</p>
+            </div>
+        @endif
+    </div>
+</section>
+
+{{-- FIX: Eksekusi JS ditarik ke dalam stack layout induk agar performa stabil --}}
+@push('scripts')
+<script>
+    // Memasukkan fungsi ke dalam window object agar bisa diakses oleh atribut onclick HTML murni
+    window.filterSelection = function(category) {
+        // Ambil semua elemen kartu slot
+        var items = document.getElementsByClassName("filter-item");
+        
+        for (var i = 0; i < items.length; i++) {
+            // Sembunyikan semua terlebih dahulu
+            items[i].classList.remove("block");
+            items[i].classList.add("hidden");
+            
+            // Tampilkan jika cocok dengan kategori atau jika "all"
+            if (category === "all" || items[i].getAttribute('data-category') === category) {
+                items[i].classList.remove("hidden");
+                items[i].classList.add("block");
             }
         }
         
-        // Update class active pada tombol
+        // Update state tombol aktif
         var btns = document.getElementsByClassName("btn-filter");
-        for (var i = 0; i < btns.length; i++) {
-            btns[i].classList.remove("active");
-            // Mencocokkan teks tombol dengan kategori pilihan
-            if (btns[i].innerText.toLowerCase() === c.toLowerCase() || (c=="all" && btns[i].innerText == "ALL SPOTS")) {
-                btns[i].classList.add("active");
+        for (var j = 0; j < btns.length; j++) {
+            btns[j].classList.remove("active");
+            if (btns[j].getAttribute('data-target') === category) {
+                btns[j].classList.add("active");
             }
         }
     }
 </script>
+@endpush
 @endsection

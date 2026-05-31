@@ -11,18 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Illuminate\Database\Schema\Blueprint $table) {
-            $table->string('phone')->nullable()->after('email');
+        Schema::table('users', function (Blueprint $table) {
             $table->text('address')->nullable()->after('phone');
         });
     }
+
     /**
      * Reverse the migrations.
      */
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            //
+            $table->dropColumn(['address']);
         });
     }
 };

@@ -3,16 +3,35 @@
 namespace App\Repositories;
 
 use App\Models\CampingGround;
+use Illuminate\Database\Eloquent\Collection;
 
 class CampingRepository
 {
-    public function getAll()
+    /**
+     * Mengambil semua data master area camping (Digunakan untuk halaman Dashboard Admin)
+     */
+    public function getAll(): Collection
     {
-        return CampingGround::all();
+        // Menggunakan latest() agar lahan kemah yang baru ditambahkan muncul paling atas
+        return CampingGround::latest()->get();
     }
 
-    public function create(array $data)
+    /**
+     * Mengambil area camping yang HANYA sedang aktif (Digunakan untuk halaman Tamu/Frontend)
+     */
+    public function getActive(): Collection
     {
-        return \App\Models\CampingGround::create($data);
+        return CampingGround::where('is_active', true)
+            ->latest()
+            ->get();
+    }
+
+    /**
+     * Menyimpan data area camping baru ke database
+     */
+    public function create(array $data): CampingGround
+    {
+        // Namespace \App\Models\ dihapus karena sudah di-import di atas
+        return CampingGround::create($data);
     }
 }

@@ -6,11 +6,15 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * Seed the application's database.
+     */
     public function run(): void
     {
-        // Manggil CampsiteSeeder
+        // Mendaftarkan dan memanggil seluruh seeder secara berurutan
         $this->call([
-            CampsiteSeeder::class,
+            AdminSeeder::class,    // Mengisi akun master Super Admin utama
+            CampsiteSeeder::class, // Mengisi master data slot area perkemahan
         ]);
     }
 }

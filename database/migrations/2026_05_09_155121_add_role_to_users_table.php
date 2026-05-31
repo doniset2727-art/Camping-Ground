@@ -9,10 +9,10 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-    public function up()
+    public function up(): void // Menambahkan strict return type ': void'
     {
         Schema::table('users', function (Blueprint $table) {
-            // Defaultnya 'user', tapi bisa kita isi 'admin'
+            // Default 'user', bisa diubah menjadi 'admin' nantinya
             $table->string('role')->default('user')->after('email');
         });
     }
@@ -23,7 +23,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            //
+            // Instruksi mutlak untuk rollback
+            $table->dropColumn('role');
         });
     }
 };

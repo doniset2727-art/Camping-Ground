@@ -13,16 +13,28 @@ return new class extends Migration
     {
         Schema::create('bookings', function (Blueprint $table) {
             $table->id();
-            $table->string('invoice_number')->unique(); // TARUH DI SINI
+            $table->string('invoice_number')->unique();
+            
+            // Relasi ke User & Camping Ground
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->foreignId('camping_ground_id')->constrained('camping_grounds')->onDelete('cascade');
-            $table->date('check_in');
-            $table->date('check_out');
-            $table->integer('guest_count'); // Pastikan ini juga ada
-            $table->integer('total_price');
-            $table->text('note')->nullable(); // Dan ini
+            
+            // Tanggal dan Guest
+            $table->date('check_in')->index(); // Ditambahkan index untuk query cepat
+            $table->date('check_out')->index(); // Ditambahkan index untuk query cepat
+            $table->integer('guest_count');
+            
+            // Menggunakan decimal untuk presisi keuangan
+            $table->decimal('total_price', 12, 2); 
+            
+            $table->text('note')->nullable();
             $table->string('snap_token')->nullable();
-            $table->enum('status', ['pending', 'success', 'confirmed', 'cancelled', 'expired'])->default('pending');
+            
+            // Status booking
+            $table->enum('status', ['pending', 'success', 'confirmed', 'cancelled', 'expired'])
+                  ->default('pending')
+                  ->index(); // Index agar filter status di dashboard admin cepat
+            
             $table->timestamps();
         });
     }

@@ -1,59 +1,103 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
-
 <p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <a href="#" target="_blank">
+    <img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="350" alt="Laravel Logo">
+  </a>
 </p>
 
-## About Laravel
+# 🏕️ Skyline Grounds - Sistem Reservasi Wisata Camping Ground
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Selamat datang di repositori backend **Skyline Grounds**, sebuah aplikasi ekosistem marketplace komersial berbasis web enterprise menggunakan **Laravel 11.x** untuk mengelola pemesanan slot area camping secara *real-time* yang terintegrasi penuh dengan Payment Gateway **Midtrans Sandbox** serta Protokol Keamanan Pendaftaran **Pre-Register OTP Verification**.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## 🏗️ Arsitektur Backend & Desain Sistem
 
-## Learning Laravel
+Proyek ini dibangun menggunakan arsitektur modern untuk menjaga kode tetap bersih (*Clean Code*), terisolasi, berperforma tinggi, dan mudah dirawat (*maintainable*):
+* **Separation of Concerns (SoC):** Memisahkan logika HTTP penanganan request di `BookingController` dengan Logika Bisnis (*Business Logic*) utama yang diletakkan di dalam `BookingService` (Service Layer).
+* **Repository Pattern:** Mengisolasi query langsung ke database menggunakan `BookingRepository` untuk meningkatkan fleksibilitas skalabilitas data di masa depan.
+* **Overlap Date Logic:** Sistem dilengkapi algoritma proteksi tanggal masuk dan keluar (*Check-in & Check-out Overlap*) untuk mencegah terjadinya *double-booking* pada spot camping yang sama di rentang waktu yang sama.
+* **Pre-Register OTP System Architecture:** Gerbang keamanan pendaftaran berlapis 3 langkah (*Multi-step Auth*). Mengamankan database utama dari manipulasi bot dan email fiktif dengan cara mengunci verifikasi email di depan sebelum akun resmi tercipta.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## 📜 Log Perjalanan & Riwayat Perbaikan Sistem (Development Logs)
 
-## Laravel Sponsors
+Catatan *step-by-step* perbaikan besar (*Bug Fixing*), pengamanan enkripsi, dan rilis fitur mutakhir yang berhasil diselesaikan secara bertahap:
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### 1. Konsolidasi Arsitektur & Pembersihan File Duplikat
+* **Masalah:** Terjadi konflik internal server (Error 500) akibat adanya dua file pengendali pembayaran yang bentrok, yaitu `BookingController.php` dan `PaymentCallbackController.php`. Rute API memanggil file yang salah sehingga data tidak terproses.
+* **Solusi:** Menghapus file `PaymentCallbackController.php` dan menyatukan seluruh logika penanganan pembayaran di dalam satu pintu, yaitu method `callback` pada `BookingController.php` demi konsistensi pengelolaan relasi data Booking.
 
-### Premium Partners
+### 2. Sinkronisasi Variabel Validasi Signature Midtrans
+* **Masalah:** Terjadi *Internal Server Error (500)* pada log Ngrok pasca-pembayaran karena adanya ketidakcocokan gaya penulisan variabel (*typo underscore* seperti `$order_id`, `$status_code`, `$gross_amount`) yang menyebabkan PHP mengalami kegagalan runtime (*undefined variable*).
+* **Solusi:** Melakukan refaktorisasi menyeluruh menggunakan standarisasi *camelCase* (`$orderId`, `$statusCode`, `$grossAmount`, `$serverKey`) dan mensinkronisasikannya secara presisi ke dalam fungsi enkripsi `hash("sha512", ...)` sesuai spesifikasi resmi dokumentasi Midtrans.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### 3. Resolusi Validasi Kontrak ENUM Database MySQL
+* **Masalah:** Log Ngrok mendeteksi kesalahan `400 Bad Request` dengan pesan error: `SQLSTATE[01000]: Warning: 1265 Data truncated for column 'status' at row 1`. MySQL menolak memasukkan string status `'settlement'` karena tipe data kolom `status` di database berupa `ENUM` dan hanya menerima opsi terbatas (`success`, `pending`, `cancelled`).
+* **Solusi:** Mengubah logika pemetaan status di dalam Controller. Ketika Midtrans mengirimkan status `'settlement'` atau `'capture'`, Laravel secara otomatis akan mengonversi nilainya dan memperbarui database menggunakan string **`'success'`** sehingga sesuai dengan kontrak database.
 
-## Contributing
+### 4. Pembatasan Masa Aktif Token Menjadi 1 Jam & Pengamanan UI Blade
+* **Fitur Baru:** Mengubah masa tenggang pembayaran token Snap Midtrans dari *default* 24 jam menjadi **1 jam (60 menit)** untuk menghindari slot camping digantung terlalu lama oleh calon pengunjung yang tidak serius.
+* **Implementasi Backend:** Menambahkan parameter konfigurasi array `'expiry'` (`unit => 'minute'`, `duration => 60`) ke dalam payload params di `BookingService.php` saat meminta token ke Midtrans.
+* **Implementasi Frontend:** Menambahkan logika pengondisian berbasis waktu menggunakan library `Carbon` pada `history.blade.php`. Jika status pesanan masih `pending` namun umur `created_at` sudah melewati 1 jam (`addHour()->isPast()`), tombol **Lanjut Bayar** otomatis disembunyikan dan diganti dengan lencana (badge) **Expired**.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 5. Implementasi Sistem Pre-Register OTP Berlapis & Proteksi Session-Binding
+* **Masalah Keamanan:** Kerentanan pada sistem pendaftaran tradisional yang membolehkan email palsu/asal-asalan masuk ke database utama (menyebabkan penumpukan data sampah) serta resiko serangan pembajakan form (*Replay Attack*).
+* **Solusi Total:** Membangun sistem pendaftaran mandiri 3 Langkah Terisolasi menggunakan enkripsi Session Server:
+  * **Langkah 1 (Validasi RFC/DNS):** Menambahkan validasi ketat `email:rfc,dns` untuk menolak domain email fiktif di internet, memicu *Mailable Class* `SendOtpEmail` untuk menembak kode 6 digit acak aman ke email target, lalu mengunci email di dalam session internal.
+  * **Langkah 2 (Anti-Replay Attack):** Memeriksa kecocokan kode OTP dan memastikan waktu pakai belum kadaluwarsa (maksimal 5 menit). Begitu sukses, token OTP langsung dimusnahkan otomatis dari tabel temporary `otp_verifications` agar tidak bisa dieksploitasi ulang.
+  * **Langkah 3 (Session-Binding Registration):** Menampilkan form biodata diri dan password kuat (*Strong Password Validation*). Email dikunci mati secara `readonly` bersumber langsung dari Session Server. Menggagalkan upaya hacker yang mencoba memanipulasi parameter form HTML lewat aplikasi pihak ketiga (seperti Postman).
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## 🔐 Konfigurasi Lingkungan Pengujian Surati (Mail Server Env)
 
-## Security Vulnerabilities
+Untuk menunjang simulasi pengiriman email OTP pada lingkungan lokal (*localhost/testing*) tanpa mengotori Gmail asli, sistem diintegrasikan dengan **Mailtrap Sandbox**. Pastikan konfigurasi pada file `.env` di komputer Anda telah disesuaikan sebagai berikut:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```env
+MAIL_MAILER=smtp
+MAIL_SCHEME=null
+MAIL_HOST=sandbox.smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USERNAME=a1f68d38bec1fb
+MAIL_PASSWORD=f7e79a164d8969
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS="noreply@campin.id"
+MAIL_FROM_NAME="Skyline Grounds"
 
-## License
+## Ritual Harian Memulai Coding (Daily Development Workflow)
+Karena proyek ini menggunakan Static Domain Gratis dari Ngrok, konfigurasi alamat jembatan di file .env (APP_URL) dan tautan Payment Notification URL di Dashboard Midtrans Sandbox sudah terkunci permanen di alamat:
+https://unsoporific-blaine-gospelly.ngrok-free.dev
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Setiap kali membuka VS Code atau menyalakan laptop untuk melanjutkan pengembangan, jalankan ritual 3 langkah terminal ini:
+
+Langkah 1: Jalankan Server Lokal Laravel
+Buka terminal VS Code utama, pastikan berada di direktori project, lalu hidupkan server:
+
+Bash
+php artisan serve
+
+Langkah 2: Jalankan Scheduler Masa Aktif Tiket
+Buka tab terminal kedua khusus untuk memicu skrip Task Scheduling agar Laravel secara aktif mengecek pesanan pending yang melewati batas 1 jam setiap menitnya:
+
+Bash
+php artisan schedule:work
+
+Langkah 3: Bersihkan Hambatan Cache (Setiap Perubahan Struktur)
+Jika melakukan perubahan pada file rute (routes/web.php) atau berkas lingkungan (.env), jalankan perintah pembersihan sakti ini:
+
+Bash
+php artisan optimize:clear
+
+## 5. Komponen Utama Pengawasan Sistem (Testing Monitoring Panels)
+Selama tahap pengembangan dan pengujian alur pendaftaran OTP hingga transaksi Midtrans, pastikan memantau panel instrumen berikut secara berkala:
+
+1. Mailtrap Sandbox Dash: Memantau masuknya 6 digit surat kode rahasia OTP yang dikirim oleh sistem.
+
+2. Ngrok Active Terminal: Memastikan terowongan URL webhook https yang menjembatani server lokal laptop dengan server luar internet (Midtrans) tidak terputus.
+
+3. phpMyAdmin Database: Memperhatikan pergerakan data transient pada tabel otp_verifications serta memastikan penulisan data profil final masuk sempurna ke tabel users.
+
+4. Laravel Log System (storage/logs/laravel.log): Kotak hitam perekam jejak untuk menginspeksi rincian baris kode apabila server mengalami kegagalan runtime (crash).
+
+5. Artisan Server Console: Memantau kode respon log HTTP (Request status logger) seperti 200 OK, 302 Found, atau 500 Internal Error.

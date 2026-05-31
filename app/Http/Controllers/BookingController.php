@@ -2,228 +2,149 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreBookingRequest;
 use App\Services\BookingService;
-use App\Traits\ApiResponse;
 use App\Models\Booking;
-use App\Models\Campsite;
+use App\Models\CampingGround;
+use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
-use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class BookingController extends Controller
 {
     use ApiResponse;
 
-    protected $bookingService;
-
-    public function __construct(BookingService $bookingService)
-    {
-        $this->bookingService = $bookingService;
-    }
+    public function __construct(
+        protected BookingService $bookingService
+    ) {}
 
     /**
-     * Tampilan Riwayat Pesanan untuk Admin
+     * Admin: Riwayat Pesanan dengan Statistik & Filter
+     * CATATAN: Di masa depan, pindahkan ini ke Admin\BookingController
      */
-    public function adminIndex()
+    public function adminIndex(Request $request)
     {
-        // Gunakan relasi 'campsite' sesuai penamaan di model
-        $allBookings = Booking::with(['user', 'campsite'])->latest()->get();
-        return $this->successResponse($allBookings, "Data semua pesanan berhasil dimuat.");
-    }
+        $stats = [
+            // FIX: Menggunakan status Enum database yang valid (bukan settlement)
+            'total_revenue' => Booking::whereIn('status', ['success', 'confirmed', 'checked_in'])->sum('total_price'),
+            'total_orders'  => Booking::count(),
+            'today_orders'  => Booking::whereDate('created_at', today())->count(),
+        ];
 
-    /**
-     * Data untuk Dashboard Admin
-     */
-    public function adminDashboard()
-    {
-        $allBookings = Booking::with(['user', 'campsite'])
-            ->orderBy('created_at', 'desc')
-            ->take(10) // Biasanya dashboard cuma ambil data terbaru saja
-            ->get();
+        // Eager loading tetap 'campsite' karena itu nama relasi di model Booking.php
+        $query = Booking::with(['user', 'campsite']); 
 
-        return $this->successResponse($allBookings, "Data Dashboard Admin berhasil dimuat.");
+        if ($request->filled('search')) {
+            $query->where('invoice_number', 'LIKE', '%' . $request->search . '%')
+                  ->orWhereHas('user', fn($q) => $q->where('name', 'LIKE', '%' . $request->search . '%'));
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $bookings = $query->latest()->paginate(15)->withQueryString();
+
+        return view('admin.bookings.order-records', compact('bookings', 'stats'));
     }
 
     /**
      * Proses Simpan Booking Baru
      */
-    public function store(Request $request)
+    public function store(StoreBookingRequest $request)
     {
-        // 1. Validasi Input (Pastikan input sesuai aturan)
-        $request->validate([
-            'camping_ground_id' => 'required|exists:camping_grounds,id', 
-            'check_in'          => 'required|date|after_or_equal:today',
-            'check_out'         => 'required|date|after:check_in',
-            'guest_count'       => 'required|integer|min:1',
-            'note'              => 'nullable|string|max:255',
-        ]);
-
         try {
-            // 2. Cek Kapasitas Area
-            $campsite = Campsite::findOrFail($request->camping_ground_id);
+            $user = auth()->user();
+            $user->update(['phone' => $request->full_phone]);
+
+            $data = $request->validated();
             
-            if ($request->guest_count > $campsite->capacity) {
-                return back()->with('error', "Kapasitas area {$campsite->name} maksimal {$campsite->capacity} orang.");
+            // FIX: Men-generate invoice_number di sini untuk diserahkan ke Service Layer
+            $data['invoice_number'] = 'INV-' . date('Ymd') . '-' . strtoupper(Str::random(4));
+
+            // FIX: DB::transaction ganda dihapus (Service Layer sudah mengurusnya)
+            $booking = $this->bookingService->processBooking(
+                $data, 
+                $user->id
+            );
+
+            // Trigger notifikasi jika metode ada di Service
+            if (method_exists($this->bookingService, 'sendInitialNotification')) {
+                $this->bookingService->sendInitialNotification($user, $booking);
             }
 
-            // 3. GENERATE INVOICE NUMBER (Kunci agar tidak duplikat)
-            // Format: INV + TahunBulanTgl + JamMenitDetik + ID User
-            // Contoh: INV-20260514031051-1
-            $invoiceNumber = 'INV-' . now()->format('YmdHis') . auth()->id();
-
-            // 4. Gabungkan Invoice ke dalam data request
-            $data = $request->all();
-            $data['invoice_number'] = $invoiceNumber;
-
-            // 5. Panggil Service untuk simpan ke DB & panggil API Midtrans
-            $booking = $this->bookingService->processBooking($data, auth()->id());
-
-            // Redirect ke halaman sukses
-            return redirect()->route('booking.success', $booking->id)->with([
-                'success' => 'Booking berhasil dibuat! Silakan selesaikan pembayaran.'
-            ]);
+            return redirect()->route('booking.success', $booking->id)
+                             ->with('success', 'Booking berhasil dibuat!');
 
         } catch (\Exception $e) {
-            // Jika ada error (termasuk error dari Midtrans), tangkap di sini
-            return back()->with('error', 'Gagal membuat booking: ' . $e->getMessage());
+            Log::error("Booking Error: " . $e->getMessage());
+            // Mengembalikan pesan error spesifik dari service jika ada (seperti "Slot Penuh")
+            return back()->with('error', $e->getMessage() ?: 'Terjadi kesalahan sistem, silakan coba lagi.');
         }
     }
 
     /**
-     * Katalog Area Camping
+     * Webhook Midtrans
      */
-    public function index()
-    {
-        // Ambil semua spot camping untuk dipajang
-        $campsites = Campsite::all();
-        return view('booking.index', compact('campsites'));
-    }
-
-    /**
-     * Detail Booking Per Area
-     */
-    public function show($slug)
-    {
-        $site = Campsite::where('slug', $slug)->firstOrFail();
-        
-        // Kirim info tambahan jika Explore Slots untuk ditampilkan di Blade
-        $isExploreSlot = ($site->category == 'Explore Slots');
-        
-        return view('booking.detail', compact('site', 'isExploreSlot'));
-    }
-
-    /**
-     * Pembatalan Booking
-     */
-    public function cancel(Request $request, $id)
-    {
-        $booking = $this->bookingService->cancelMyBooking($id, auth()->id());
-        
-        if (!$booking) {
-            return $this->errorResponse("Booking tidak ditemukan atau Anda tidak memiliki akses", 404);
-        }
-
-        return redirect()->back()->with('success', 'Pesanan Anda telah dibatalkan.');
-    }
-
-    /**
-     * Riwayat Booking Member
-     */
-    public function history()
-    {
-        $bookings = Booking::with('campsite')
-                    ->where('user_id', auth()->id())
-                    ->orderBy('created_at', 'desc')
-                    ->get();
-
-        return view('booking.history', compact('bookings'));
-    }
-
-    /**
-     * Halaman Setelah Sukses Booking (Instruksi Pembayaran)
-     */
-    public function success($id, BookingService $bookingService) 
-    {
-        $booking = Booking::with('campsite')->findOrFail($id);
-
-        // Jika status masih pending, bisa dipicu pengecekan status ke Midtrans di sini
-        if (strtolower($booking->status) == 'pending') {
-            // Optional: refresh token atau cek status ke provider payment
-        }
-
-        return view('booking.success', compact('booking'));
-    }
-
-    /**
-     * E-Ticket Area
-     */
-    public function ticket($id)
-    {
-        $booking = Booking::with('campsite')->findOrFail($id);
-
-        // Proteksi: Hanya pemilik booking yang bisa lihat tiket
-        if ($booking->user_id !== auth()->id()) {
-            abort(403, 'Akses tidak sah.');
-        }
-
-        // Pastikan hanya yang sudah bayar (success/settlement)
-        $allowedStatus = ['success', 'settlement'];
-        if (!in_array(strtolower($booking->status), $allowedStatus)) {
-            return redirect()->route('bookings.history')->with('error', 'Tiket hanya tersedia untuk pesanan yang sudah lunas.');
-        }
-
-        return view('booking.ticket', compact('booking'));
-    }
-
     public function callback(Request $request)
     {
-        try {
-            // 1. Ambil data mentah (Gunakan null coalescing ?? agar tidak error jika data kosong)
-            $serverKey   = env('MIDTRANS_SERVER_KEY');
-            $orderId     = $request->order_id ?? '';
-            $statusCode  = $request->status_code ?? '';
-            $grossAmount = $request->gross_amount ?? '';
-            $status      = $request->transaction_status ?? '';
+        // Validasi signature menggunakan config
+        $signature = hash("sha512", $request->order_id . $request->status_code . $request->gross_amount . config('services.midtrans.server_key'));
 
-            // 2. Validasi Signature (Sesuai diskusi kita: variabel harus sinkron!)
-            $signature = hash("sha512", $orderId . $statusCode . $grossAmount . $serverKey);
-
-            if ($signature !== $request->signature_key) {
-                return response()->json(['message' => 'Invalid signature'], 403);
-            }
-
-            // 3. Pecah Order ID dengan aman
-            // Tadi kita pake format INV-xxx-rand, kita ambil 2 bagian awal
-            $parts = explode('-', $orderId);
-            if (count($parts) < 2) {
-                return response()->json(['message' => 'Invalid Order ID format'], 400);
-            }
-            $invoiceNumber = $parts[0] . '-' . $parts[1];
-
-            // 4. Cari data di database
-            $booking = \App\Models\Booking::where('invoice_number', $invoiceNumber)->first();
-
-            if (!$booking) {
-                return response()->json(['message' => 'Booking not found'], 404);
-            }
-
-            // 5. Update Status
-            if ($status == 'settlement' || $status == 'capture') {
-                $booking->update(['status' => 'settlement']);
-            } elseif ($status == 'pending') {
-                $booking->update(['status' => 'pending']);
-            } elseif (in_array($status, ['deny', 'expire', 'cancel'])) {
-                $booking->update(['status' => 'cancelled']);
-            }
-
-            return response()->json(['message' => 'Success']);
-
-        } catch (\Exception $e) {
-            // Ini biar kamu bisa liat error aslinya di terminal ngrok/log
-            return response()->json([
-                'status' => 'Error',
-                'message' => $e->getMessage(),
-                'line' => $e->getLine()
-            ], 500);
+        if ($signature !== $request->signature_key) {
+            return response()->json(['message' => 'Unauthorized'], 403);
         }
+
+        // FIX KRITIS: Memecah string order_id Midtrans untuk mendapatkan invoice_number asli (membuang timestamp)
+        $invoiceParts = explode('-', $request->order_id);
+        array_pop($invoiceParts); // Membuang elemen terakhir (timestamp)
+        $realInvoice = implode('-', $invoiceParts); // Hasil: INV-20260530-ABCD
+
+        $booking = Booking::where('invoice_number', $realInvoice)->firstOrFail();
+        
+        if (method_exists($this->bookingService, 'handleMidtransCallback')) {
+            $this->bookingService->handleMidtransCallback($booking, $request->transaction_status);
+        }
+
+        return response()->json(['message' => 'Success']);
+    }
+
+    /**
+     * Public Methods
+     */
+    public function index() 
+    { 
+        // FIX: Hanya menampilkan camping ground yang statusnya sedang aktif
+        return view('booking.index', ['campsites' => CampingGround::where('is_active', true)->get()]); 
+    }
+
+    public function show($slug) 
+    { 
+        return view('booking.detail', ['site' => CampingGround::where('slug', $slug)->firstOrFail()]); 
+    }
+
+    public function cancel($id) 
+    { 
+        $this->bookingService->cancelMyBooking($id, auth()->id()); 
+        return redirect()->back()->with('success', 'Pesanan berhasil dibatalkan.'); 
+    }
+
+    public function history() 
+    { 
+        // FIX: Gunakan eager loading (with('campsite')) untuk hindari N+1 problem
+        return view('booking.history', [
+            'bookings' => Booking::with('campsite')->where('user_id', auth()->id())->latest()->get()
+        ]); 
+    }
+
+    public function success($id) 
+    { 
+        return view('booking.success', ['booking' => Booking::with('campsite')->findOrFail($id)]); 
+    }
+
+    public function ticket($id) 
+    { 
+        return view('booking.ticket', ['booking' => Booking::with('campsite')->findOrFail($id)]); 
     }
 }

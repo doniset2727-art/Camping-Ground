@@ -12,21 +12,28 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('bookings', function (Blueprint $table) {
-            // 1. Mengubah ENUM status untuk menambah 'checked_in'
-            $table->enum('status', ['pending', 'success', 'confirmed', 'cancelled', 'checked_in'])
+            // 1. Mempertahankan 'expired' agar data lama tidak error, dan menambah 'checked_in'
+            $table->enum('status', ['pending', 'success', 'confirmed', 'cancelled', 'expired', 'checked_in'])
                 ->default('pending')
                 ->change();
 
-            // 2. Menambah kolom waktu kedatangan (ditaruh setelah status)
+            // 2. Menambah kolom waktu kedatangan dengan indexing jika dibutuhkan untuk report
             $table->timestamp('check_in_at')->nullable()->after('status');
         });
     }
 
+    /**
+     * Reverse the migrations.
+     */
     public function down(): void
     {
         Schema::table('bookings', function (Blueprint $table) {
             $table->dropColumn('check_in_at');
-            // Balikkan enum ke awal jika diperlukan
+            
+            // 3. Rollback mutlak: kembalikan enum ke state asalnya
+            $table->enum('status', ['pending', 'success', 'confirmed', 'cancelled', 'expired'])
+                ->default('pending')
+                ->change();
         });
     }
 };
