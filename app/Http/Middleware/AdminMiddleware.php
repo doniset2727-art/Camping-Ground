@@ -10,25 +10,23 @@ use Illuminate\Support\Facades\Auth;
 class AdminMiddleware
 {
     /**
-     * Handle an incoming request.
+     * Menangani request masuk dan mencegah pengunjung biasa menyusup ke halaman Admin.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // 1. Cek apakah user sudah login
+        // 1. Pintu Gerbang Luar: Cek apakah user belum login
         if (!Auth::check()) {
-            return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
+            return redirect()->route('login')->with('error', 'Sesi telah habis atau Anda belum login. Silakan masuk terlebih dahulu.');
         }
 
-        // 2. Cek apakah role-nya adalah admin
-        if (Auth::user()->role === 'admin') {
-            return $next($request);
+        // 2. Pintu Gerbang Utama (RBAC): Cek role dengan aman (Case-Insensitive)
+        if (strtolower(Auth::user()->role) === 'admin') {
+            return $next($request); // Persilakan masuk ke Controller
         }
 
-        // 3. Jika login tapi BUKAN admin, lempar balik ke home dengan pesan error
-        return redirect('/')->with('error', 'Akses ditolak! Area ini hanya untuk petugas Skyline.');
+        // 3. Penyusup Terdeteksi: Jika login tapi BUKAN admin, tendang ke beranda
+        return redirect('/')->with('error', 'Akses ditolak! Area ini khusus untuk petugas dan admin Skyline Grounds.');
     }
 }

@@ -12,21 +12,28 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // 1. Pengecualian CSRF (WAJIB agar Midtrans bisa kirim data ke Ngrok kamu)
+        
+        // 1. Pengaturan Redirect Lalu Lintas (Sistem Bawaan Laravel 11)
+        $middleware->redirectTo(
+            guests: '/auth/login', // Tamu tak diundang lempar ke sini
+            users: '/bookings'     // Pengguna terdaftar lempar ke katalog
+        );
+
+        // 2. Pengecualian CSRF Token
+        // HANYA berikan akses bypass untuk server Midtrans. Form lokal wajib pakai @csrf!
         $middleware->validateCsrfTokens(except: [
-            'api/payment/callback',   // Untuk Webhook/Notification
-            'booking/success/*',      // Untuk Redirect dari Midtrans Snap
-            'booking/store',          // Kadang Ngrok butuh ini jika session goyang
+            'midtrans/callback', 
         ]);
 
-        // 2. Registrasi Alias Middleware (Untuk Proteksi Admin)
+        // 3. Registrasi Alias Middleware (Gembok untuk Panel Admin)
         $middleware->alias([
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
         ]);
 
-        // 3. Tambahan: Trust Proxies (PENTING untuk Ngrok)
-        // Ini supaya Laravel tahu kalau dia lagi jalan di balik tunnel Ngrok (HTTPS)
+        // 4. Trust Proxies
+        // PENTING: Agar Laravel mengenali jalur HTTPS yang di-forward oleh Load Balancer (seperti Railway/Ngrok)
         $middleware->trustProxies(at: '*');
+        
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

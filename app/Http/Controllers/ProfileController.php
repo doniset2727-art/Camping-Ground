@@ -2,59 +2,41 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\UpdateProfileRequest;
+use App\Services\ProfileService;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class ProfileController extends Controller
 {
-    // Tampilkan halaman edit profile
+    /**
+     * Injeksi ProfileService menggunakan Constructor Property Promotion (PHP 8+)
+     */
+    public function __construct(
+        protected ProfileService $profileService
+    ) {}
+
+    /**
+     * Menampilkan Halaman Pengaturan Profil
+     */
     public function edit()
     {
-        $user = Auth::user();
-        return view('profile.edit', compact('user'));
-    }
-
-    // Proses update data profile
-    public function update(Request $request)
-    {
-        $user = Auth::user();
-
-        // Validasi data yang masuk
-        $request->validate([
-            'first_name' => 'required|string|max:100',
-            'last_name'  => 'required|string|max:100',
-            'phone'      => 'required|string|max:15',
-            'address'    => 'required|string',
-            'city'       => 'nullable|string',
-            'country'    => 'nullable|string',
-            'avatar'     => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-            'password'   => 'nullable|min:8|confirmed',
+        // Hapus dd() di sini!
+        return view('profile.edit', [
+            'user' => Auth::user()
         ]);
+    }
+    /**
+     * Memproses Update Data Profil
+     */
+    public function update(UpdateProfileRequest $request)
+    {
+        // Debug: Log data yang masuk sebelum diproses (Hapus ini jika sudah jalan)
+        // Log::info('Update Data:', $request->validated());
 
-        // Handle Upload Foto jika ada
-        if ($request->hasFile('avatar')) {
-            $fileName = time() . '.' . $request->avatar->extension();
-            $request->avatar->move(public_path('uploads/avatars'), $fileName);
-            $user->avatar = $fileName;
-        }
+        // Delegate ke Service
+        $this->profileService->updateProfile(Auth::user(), $request->validated());
 
-        // Update data (Email TIDAK dimasukkan ke sini agar tidak null)
-        $user->first_name = $request->first_name;
-        $user->last_name = $request->last_name;
-        $user->name = $request->first_name . ' ' . $request->last_name;
-        $user->phone = $request->phone;
-        $user->address = $request->address;
-        $user->city = $request->city;
-        $user->country = $request->country;
-
-        // Update password jika diisi
-        if ($request->filled('password')) {
-            $user->password = Hash::make($request->password);
-        }
-
-        $user->save();
-
-        return back()->with('success', 'Profile berhasil diperbarui!');
+        return back()->with('success', 'Mantap! Profil penjelajahmu berhasil diperbarui.');
     }
 }

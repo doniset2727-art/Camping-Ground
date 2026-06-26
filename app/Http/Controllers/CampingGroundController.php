@@ -4,69 +4,48 @@ namespace App\Http\Controllers;
 
 use App\Services\CampingService;
 use App\Traits\ApiResponse;
+use App\Models\CampingGround;
+use App\Http\Requests\StoreCampingGroundRequest;
 use Illuminate\Http\Request;
 
 class CampingGroundController extends Controller
 {
     use ApiResponse;
 
-    protected $service;
+    public function __construct(
+        protected CampingService $service
+    ) {}
 
-    public function __construct(CampingService $service)
-    {
-        $this->service = $service;
-    }
-
+    /**
+     * Mengambil & Memfilter Katalog Camping Ground (Sisi Publik/API)
+     */
     public function index(Request $request)
     {
-        $query = \App\Models\CampingGround::query();
-
-        // Filter berdasarkan Nama
-        if ($request->has('name')) {
-            $query->where('name', 'like', '%' . $request->name . '%');
-        }
-
-        // Filter berdasarkan Lokasi
-        if ($request->has('location')) {
-            $query->where('location', 'like', '%' . $request->location . '%');
-        }
-
-        // Filter berdasarkan Harga Maksimal
-        if ($request->has('max_price')) {
-            $query->where('price_per_night', '<=', $request->max_price);
-        }
-
-        $results = $query->get();
+        // FIX: Menggunakan Eloquent 'when()' agar filter jauh lebih bersih dan elegan
+        $results = CampingGround::where('is_active', true)
+            ->when($request->filled('name'), function ($query) use ($request) {
+                $query->where('name', 'like', '%' . $request->name . '%');
+            })
+            ->when($request->filled('category'), function ($query) use ($request) {
+                $query->where('category', $request->category);
+            })
+            ->when($request->filled('max_price'), function ($query) use ($request) {
+                $query->where('price_per_night', '<=', $request->max_price);
+            })
+            ->latest() // Data terbaru/ter-update muncul paling atas
+            ->get();
 
         return $this->successResponse($results, "Data camping ground berhasil difilter.");
     }
 
-    public function store(Request $request)
+    /**
+     * Menyimpan Data Slot Camping Baru (Fungsi Admin Endpoint API)
+     */
+    public function store(StoreCampingGroundRequest $request)
     {
-        // Coba tambahkan ini untuk melihat isi request jika masih gagal
-        // return response()->json($request->all());
-
-        $request->validate([
-            'name' => 'required|string',
-            'location' => 'required|string',
-            'price_per_night' => 'required|numeric',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
-        ]);
-
-        $data = $request->only(['name', 'location', 'price_per_night', 'description']);
-
-        if ($request->hasFile('image')) {
-            $file = $request->file('image');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            
-            // Simpan ke folder 'camping' di disk 'public'
-            // Secara otomatis akan membuat folder storage/app/public/camping
-            $file->storeAs('camping', $filename, 'public');
-            
-            $data['image'] = $filename;
-        }
-
-        $camping = $this->service->storeCamping($data);
-        return $this->successResponse($camping, "Camping ground berhasil disimpan!", 201);
+        
+        $camping = $this->service->storeCamping($request->validated());
+        
+        return $this->successResponse($camping, "Area Skyline berhasil disimpan dan dipublikasikan!", 201);
     }
 }

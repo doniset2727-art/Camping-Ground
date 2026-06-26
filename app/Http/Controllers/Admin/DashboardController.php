@@ -3,82 +3,77 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Booking;
+use App\Services\AdminDashboardService;
+use App\Services\BookingService;
+use App\Models\Equipment; // <-- 1. IMPORT MODEL EQUIPMENT
 use Illuminate\Http\Request;
-use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function __construct(
+        protected AdminDashboardService $dashboardService,
+        protected BookingService $bookingService
+    ) {}
+
+    /**
+     * Menampilkan dashboard analitik interaktif
+     */
+    public function index(Request $request)
     {
-        // 1. Statistik Cuan (Menghitung semua status yang sudah bayar lunas)
-        $paidStatuses = ['success', 'settlement', 'capture', 'checked_in'];
-        
-        $totalRevenue = Booking::whereIn('status', $paidStatuses)->sum('total_price');
-        $totalBookings = Booking::count();
-        $pendingCount = Booking::where('status', 'pending')->count();
-        
-        // Menghitung tamu yang sudah bayar (Confirmed) dan yang sudah di lokasi (Checked In)
-        $successCount = Booking::whereIn('status', ['success', 'settlement', 'capture'])->count();
-        $checkedInCount = Booking::where('status', 'checked_in')->count();
+        $filter = $request->input('period', 'month');
+        $dateFilter = $request->input('date'); 
 
-        // 2. Ambil 10 data terbaru untuk tabel dashboard
-        $recentBookings = Booking::with(['user', 'campsite'])
-                            ->orderBy('created_at', 'desc')
-                            ->take(10)
-                            ->get();
+        $month = $request->input('month', date('m'));
+        $year = $request->input('year', date('Y'));
 
-        return view('admin.dashboard', compact(
-            'totalRevenue', 
-            'totalBookings', 
-            'pendingCount', 
-            'successCount', 
-            'checkedInCount', 
-            'recentBookings'
-        ));
+        $currentDate = \Carbon\Carbon::createFromDate($year, $month, 1);
+        
+        // Gabungkan semua data dari Service
+        $viewData = array_merge(
+            $this->dashboardService->getKpiStats($dateFilter), 
+            $this->dashboardService->getChartData($filter, $dateFilter),
+            [
+                'allBookings'       => $this->dashboardService->getPaginatedBookings($request->input('search'), $dateFilter),
+                'topCampsites'      => $this->dashboardService->getTopCampsites($dateFilter),
+                'upcomingArrivals'  => $this->dashboardService->getUpcomingArrivals($dateFilter),
+                'recentActivities'  => $this->dashboardService->getRecentActivities(),
+                'calendarOccupancy' => $this->dashboardService->getCalendarOccupancy($month, $year),
+                'equipmentStats'    => $this->dashboardService->getEquipmentStats(), // <--- Service yang mengerjakan
+                'filter'            => $filter,
+                'month'             => $month,
+                'year'              => $year,
+                'prevMonth'         => $currentDate->copy()->subMonth(),
+                'nextMonth'         => $currentDate->copy()->addMonth(),
+            ]
+        );
+
+        return view('admin.dashboard', $viewData);
     }
 
     /**
-     * Fungsi Verifikasi Scan QR Tiket
+     * Fungsi Verifikasi Gate Check-in via Scan QR Tiket Aplikasi
      */
     public function verify($invoice)
     {
         try {
-            // 1. Cari booking dengan relasi campsite & user agar data lengkap saat tampil di view
-            $booking = Booking::with(['campsite', 'user'])
-                ->where('invoice_number', $invoice)
-                ->firstOrFail();
+            // Mendelegasikan logika verifikasi ke Service Layer yang sudah kita rapikan sebelumnya
+            $booking = $this->bookingService->verifyCheckInTicket($invoice);
 
-            // 2. Keamanan: Cek status pembayaran (Hanya yang sudah lunas yang bisa check-in)
-            $allowedStatus = ['success', 'settlement', 'capture', 'confirmed'];
-            if (!in_array(strtolower($booking->status), $allowedStatus)) {
-                return redirect()->route('admin.dashboard')
-                    ->with('error', 'Gagal! Status pembayaran #' . $invoice . ' belum lunas atau expired.');
-            }
-
-            // 3. Keamanan: Cegah Double Check-in (Satu tiket hanya bisa di-scan sekali)
-            if ($booking->status === 'checked_in') {
-                $formattedTime = Carbon::parse($booking->check_in_at)->format('H:i');
-                return redirect()->route('admin.dashboard')
-                    ->with('info', 'Tiket ini sudah pernah di-scan pada pukul ' . $formattedTime . ' WIB.');
-            }
-
-            // 4. Update status menjadi checked_in & catat waktu kedatangan real-time
-            $booking->update([
-                'status' => 'checked_in',
-                'check_in_at' => now(), 
-            ]);
-
-            // 5. Kirim ke halaman sukses verifikasi
             return view('admin.verify-success', compact('booking'))
                 ->with('success', 'Check-in Berhasil! Selamat datang di Skyline Grounds.');
 
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            return redirect()->route('admin.dashboard')
-                ->with('error', 'Data tidak ditemukan! QR Code tidak terdaftar di sistem kami.');
+        } catch (ModelNotFoundException $e) {
+            return redirect()->route('admin.dashboard')->with('error', 'Data tidak ditemukan! QR Code tiket tidak valid atau palsu.');
         } catch (\Exception $e) {
-            return redirect()->route('admin.dashboard')
-                ->with('error', 'Terjadi kesalahan sistem: ' . $e->getMessage());
+            // Menangani status tiket yang sudah pernah di-scan sebelumnya
+            if (str_starts_with($e->getMessage(), 'ALREADY_SCANNED|')) {
+                $msg = explode('|', $e->getMessage())[1];
+                return redirect()->route('admin.dashboard')->with('info', $msg);
+            }
+            
+            // Menangani gagal validasi lunas/kedaluwarsa
+            return redirect()->route('admin.dashboard')->with('error', $e->getMessage());
         }
     }
 }

@@ -2,39 +2,50 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Review;
+use App\Http\Requests\StoreReviewRequest;
+use App\Services\ReviewService;
 use App\Traits\ApiResponse;
-use Illuminate\Http\Request;
+use Exception;
 
 class ReviewController extends Controller
 {
     use ApiResponse;
 
-    public function store(Request $request)
-{
-    $request->validate([
-        'camping_ground_id' => 'required|exists:camping_grounds,id',
-        'rating' => 'required|integer|min:1|max:5',
-        'comment' => 'required|string|min:5',
-    ]);
+    public function __construct(
+        protected ReviewService $reviewService
+    ) {}
 
-    // CEK VALIDASI BISNIS: Apakah user punya booking yang VALID (bukan cancelled)?
-    $hasBooking = \App\Models\Booking::where('user_id', $request->user()->id)
-        ->where('camping_ground_id', $request->camping_ground_id)
-        ->where('status', '!=', 'cancelled') // Mencegah review jika dicancel
-        ->exists();
+    /**
+     * Menyimpan Ulasan Tenda (Secure, Anti-Spam & Hybrid Response)
+     */
+    public function store(StoreReviewRequest $request)
+    {
+        try {
+            // Delegasikan data yang sudah LULUS validasi FormRequest ke Service Layer
+            $review = $this->reviewService->submitReview(
+                $request->user(), 
+                $request->validated()
+            );
 
-    if (!$hasBooking) {
-        return $this->errorResponse("Anda tidak bisa memberikan review karena tidak memiliki riwayat kunjungan yang valid.", 403);
+            $successMsg = "Hore! Ulasan petualanganmu berhasil diterbitkan. Terima kasih!";
+            
+            // Hybrid Response (JSON untuk API/AJAX, Redirect untuk Web biasa)
+            if ($request->wantsJson()) {
+                return $this->successResponse($review, $successMsg, 201);
+            }
+            
+            // FIX: Setelah sukses, lempar kembali ke Landing Page tepat di bagian ulasan
+            return redirect('/#reviews')->with('success', $successMsg);
+
+        } catch (Exception $e) {
+            // Menangkap error logika bisnis dari Service Layer (seperti Anti-Spam / Belum Bayar)
+            $statusCode = $e->getCode() ?: 400;
+            
+            if ($request->wantsJson()) {
+                return $this->errorResponse($e->getMessage(), $statusCode);
+            }
+            
+            return back()->withErrors(['review_error' => $e->getMessage()])->withInput();
+        }
     }
-
-    $review = \App\Models\Review::create([
-        'user_id' => $request->user()->id,
-        'camping_ground_id' => $request->camping_ground_id,
-        'rating' => $request->rating,
-        'comment' => $request->comment,
-    ]);
-
-    return $this->successResponse($review, "Review berhasil dikirim!", 201);
-}
 }

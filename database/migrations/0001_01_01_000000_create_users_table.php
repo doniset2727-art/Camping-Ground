@@ -13,10 +13,24 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+            
+            // 1. Identitas Utama (Disesuaikan dengan RegisterRequest Step 3)
+            $table->string('first_name', 100);
+            $table->string('last_name', 100);
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            
+            // 2. Data Kontak & Alamat
+            $table->string('phone', 15)->nullable(); 
+            $table->text('address')->nullable();
+            $table->string('city', 100)->nullable();
+            $table->string('country', 100)->default('Indonesia')->nullable();
+            
+            // 3. Kebutuhan Profil & Sistem Keamanan (Middleware)
+            $table->string('avatar')->nullable(); // Untuk menyimpan path/nama file foto profil
+            $table->enum('role', ['user', 'admin'])->default('user'); // Penentu hak akses
+            
             $table->rememberToken();
             $table->timestamps();
         });

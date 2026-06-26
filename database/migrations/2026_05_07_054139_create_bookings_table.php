@@ -13,16 +13,36 @@ return new class extends Migration
     {
         Schema::create('bookings', function (Blueprint $table) {
             $table->id();
-            $table->string('invoice_number')->unique(); // TARUH DI SINI
+            $table->string('invoice_number')->unique();
+            
+            // Relasi ke User & Camping Ground
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->foreignId('camping_ground_id')->constrained('camping_grounds')->onDelete('cascade');
-            $table->date('check_in');
-            $table->date('check_out');
-            $table->integer('guest_count'); // Pastikan ini juga ada
-            $table->integer('total_price');
-            $table->text('note')->nullable(); // Dan ini
+            
+            // Tanggal dan Kuota (HIBRIDA)
+            $table->dateTime('check_in')->index(); 
+            $table->dateTime('check_out')->index(); 
+            $table->integer('slot_count')->default(1)->comment('Jumlah lahan/tenda yang disewa');
+            $table->integer('guest_count')->comment('Jumlah orang (untuk tiket masuk)'); 
+            
+            // Keuangan & Pembayaran
+            $table->decimal('total_price', 12, 2); 
+            $table->string('payment_type')->nullable()->comment('Contoh: bank_transfer, gopay, dll');
+            $table->string('payment_method')->nullable()->comment('Contoh: bca, bri, gopay');
+            
+            $table->text('note')->nullable();
             $table->string('snap_token')->nullable();
-            $table->enum('status', ['pending', 'success', 'confirmed', 'cancelled', 'expired'])->default('pending');
+            
+            // Status booking
+            $table->enum('status', [
+                'pending', 
+                'success', 
+                'settlement', 
+                'checked_in', 
+                'cancelled', 
+                'expired'
+            ])->default('pending')->index(); 
+            
             $table->timestamps();
         });
     }

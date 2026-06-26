@@ -13,9 +13,17 @@ return new class extends Migration
     {
         Schema::create('reviews', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained();
-            $table->foreignId('camping_ground_id')->constrained();
-            $table->integer('rating'); // 1-5
+            
+            // Relasi ke User & Tempat Camping
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->foreignId('camping_ground_id')->constrained()->onDelete('cascade');
+            
+            // FIX SEALUR: Integrasikan langsung kolom booking_id sebagai pengunci Anti-Spam Invoice
+            $table->foreignId('booking_id')->constrained()->onDelete('cascade');
+            
+            // Menggunakan unsignedTinyInteger karena rating 1-5 cukup kecil.
+            $table->unsignedTinyInteger('rating')->comment('Rating 1-5'); 
+            
             $table->text('comment');
             $table->timestamps();
         });

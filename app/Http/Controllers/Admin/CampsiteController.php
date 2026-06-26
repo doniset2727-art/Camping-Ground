@@ -3,16 +3,30 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Campsite;
+use App\Models\CampingGround;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\File;
+
+// FIX 1: Panggil Form Request dengan namespace yang sudah disinkronkan di Tahap 2
+use App\Http\Requests\Admin\StoreCampingGroundRequest;
+use App\Http\Requests\Admin\UpdateCampingGroundRequest;
+
+// Panggil Service yang menangani logika bisnis
+use App\Services\CampingService;
 
 class CampsiteController extends Controller
 {
+    protected CampingService $campingService;
+
+    // Injeksi Service ke dalam Controller
+    public function __construct(CampingService $campingService)
+    {
+        $this->campingService = $campingService;
+    }
+
     public function index()
     {
-        $campsites = Campsite::all();
+        // FIX 2: Gunakan paginate() agar tombol pagination di index.blade.php berfungsi
+        $campsites = CampingGround::latest()->paginate(10); 
         return view('admin.campsites.index', compact('campsites'));
     }
 
@@ -21,95 +35,46 @@ class CampsiteController extends Controller
         return view('admin.campsites.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreCampingGroundRequest $request)
     {
-        // 1. Validasi Input - SINKRONISASI KATEGORI KE-3
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'price_per_night' => 'required|numeric',
-            'capacity' => 'required|integer',
-            'category' => 'required|in:Regular Camp,Glamping,Explore Slots', // FIX: Tambahkan Explore Slots
-            'description' => 'required',
-            'image' => 'required|image|mimes:jpeg,png,jpg|max:2048',
-        ]);
+        $validated = $request->validated();
 
-        // 2. Olah Foto
-        if ($request->hasFile('image')) {
-            $imageName = time() . '.' . $request->image->extension();
-            $request->image->move(public_path('uploads/campsites'), $imageName);
-            $validated['image'] = $imageName;
+        // FIX 3: Backend Double-Protection (Keamanan Lapis Dua)
+        // Pastikan tiket hanya ada harganya JIKA kategorinya Open Space
+        if ($validated['category'] !== 'Open Space') {
+            $validated['ticket_price'] = 0;
         }
-
-        // 3. Buat Slug Otomatis (Mencegah duplikasi slug jika nama sama bisa ditambah logic unik)
-        $validated['slug'] = Str::slug($request->name);
-
-        // 4. Simpan ke Database
-        Campsite::create($validated);
+        
+        $this->campingService->storeCamping($validated);
 
         return redirect()->route('admin.campsites.index')->with('success', 'Area Skyline Berhasil Ditambahkan!');
     }
 
     public function edit($id)
     {
-        $campsite = Campsite::findOrFail($id);
+        $campsite = CampingGround::findOrFail($id);
         return view('admin.campsites.edit', compact('campsite'));
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateCampingGroundRequest $request, $id)
     {
-        $campsite = Campsite::findOrFail($id);
+        $validated = $request->validated();
 
-        // 1. Validasi
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            // Tambahkan pengecekan slug yang unik tapi mengabaikan ID saat ini
-            'price_per_night' => 'required|numeric',
-            'capacity' => 'required|integer',
-            'category' => 'required|in:Regular Camp,Glamping,Explore Slots',
-            'description' => 'required',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-        ]);
-
-        // 2. Update Slug - KHUSUS UNTUK UPDATE
-        // Kita generate slug baru dari nama, tapi HANYA jika namanya berubah.
-        // Jika tidak ingin ribet, pastikan di database kolom slug tidak bentrok.
-        $newSlug = Str::slug($request->name);
-        
-        // Cek apakah ada campsite LAIN yang pakai slug ini (selain dirinya sendiri)
-        $slugExists = Campsite::where('slug', $newSlug)->where('id', '!=', $id)->exists();
-        
-        if ($slugExists) {
-            return back()->withErrors(['name' => 'Nama area ini sudah digunakan, silakan gunakan nama lain.']);
+        // FIX 3: Backend Double-Protection saat update data
+        if ($validated['category'] !== 'Open Space') {
+            $validated['ticket_price'] = 0;
         }
-
-        $validated['slug'] = $newSlug;
-
-        // 3. Logika Ganti Foto (tetap sama)
-        if ($request->hasFile('image')) {
-            if ($campsite->image && File::exists(public_path('uploads/campsites/' . $campsite->image))) {
-                File::delete(public_path('uploads/campsites/' . $campsite->image));
-            }
-
-            $imageName = time() . '.' . $request->image->extension();
-            $request->image->move(public_path('uploads/campsites'), $imageName);
-            $validated['image'] = $imageName;
-        }
-
-        // 4. Eksekusi Update
-        $campsite->update($validated);
+        
+        $this->campingService->updateCamping($id, $validated);
 
         return redirect()->route('admin.campsites.index')->with('success', 'Area Skyline Berhasil Diperbarui!');
     }
 
     public function destroy($id)
     {
-        $campsite = Campsite::findOrFail($id);
+        // Panggil fungsi delete di Service yang juga akan menghapus file fisik gambarnya
+        $this->campingService->deleteCamping($id);
         
-        if ($campsite->image && File::exists(public_path('uploads/campsites/' . $campsite->image))) {
-            File::delete(public_path('uploads/campsites/' . $campsite->image));
-        }
-
-        $campsite->delete();
         return redirect()->route('admin.campsites.index')->with('success', 'Area Skyline Berhasil Dihapus!');
     }
 

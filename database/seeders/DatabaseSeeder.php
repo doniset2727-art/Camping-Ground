@@ -6,11 +6,14 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * Seed the application's database.
+     */
     public function run(): void
     {
-        // Manggil CampsiteSeeder
         $this->call([
-            CampsiteSeeder::class,
+            AdminSeeder::class,
+            CampsiteSeeder::class, // Tambahkan baris ini di bawah AdminSeeder
         ]);
     }
 }

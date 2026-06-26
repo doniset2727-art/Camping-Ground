@@ -1,134 +1,210 @@
 @extends('layouts.user.user')
 
-@section('content')
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+@section('title', 'My Camping Profile - Skyline Grounds.')
 
+@section('content')
 <style>
-    /* Styling Custom Select2 agar serasi dengan DaisyUI */
+    /* CUSTOM SELECT2 PREMIUM - MODERN DESIGN MATCHES DAISYUI */
     .select2-container--default .select2-selection--single {
         height: 3.5rem !important;
         border-radius: 1rem !important;
-        border: 1px solid #e5e7eb !important;
+        border: 1px solid #e2e8f0 !important;
         display: flex;
         align-items: center;
-        padding-left: 0.5rem;
+        padding-left: 0.75rem;
+        background-color: #ffffff;
+        transition: all 0.3s ease;
     }
-    .select2-container--default .select2-selection__arrow {
+    .select2-container--default .select2-selection--single:focus-within {
+        border-color: #10b981 !important;
+        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        color: #1e293b !important;
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
         height: 3.5rem !important;
+        right: 10px !important;
     }
     .select2-dropdown {
-        border-radius: 1rem !important;
-        border: 1px solid #e5e7eb !important;
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        border-radius: 1.25rem !important;
+        border: 1px solid #f1f5f9 !important;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        padding: 0.5rem;
         z-index: 9999;
+        background-color: #ffffff;
+    }
+    .select2-results__option {
+        border-radius: 0.75rem !important;
+        padding: 0.625rem 0.75rem !important;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: background-color 0.2s;
+    }
+    .select2-container--default .select2-results__option--highlighted[aria-selected] {
+        background-color: #10b981 !important;
     }
 </style>
 
-<div class="min-h-screen bg-gray-50 py-12 px-4">
-    <div class="max-w-4xl mx-auto bg-white rounded-[2.5rem] shadow-xl overflow-hidden border border-gray-100">
+<div class="min-h-screen bg-[#F8FAFC] pt-32 pb-20 px-4 md:px-8 flex items-center justify-center">
+    <div class="max-w-3xl w-full bg-white rounded-[3rem] shadow-2xl shadow-slate-200/50 overflow-hidden border border-slate-100">
         
-        <form action="{{ route('profile.update') }}" method="POST" enctype="multipart/form-data">
+        <form action="{{ route('profile.update') }}" method="POST" enctype="multipart/form-data" id="profileForm">
             @csrf
+            @method('PUT')
             
-            <div class="p-8 pb-4 flex flex-col items-center bg-gradient-to-b from-success/10 to-white">
-                <div class="relative group">
-                    <img id="preview" src="{{ $user->avatar ? asset('uploads/avatars/'.$user->avatar) : 'https://ui-avatars.com/api/?name='.urlencode($user->name).'&background=random' }}" 
-                         class="w-32 h-32 rounded-full object-cover border-4 border-white shadow-xl">
-                    <label class="absolute bottom-0 right-0 bg-success p-2.5 rounded-full cursor-pointer hover:scale-110 transition-all shadow-lg text-white border-2 border-white">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                            <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
-                        </svg>
-                        <input type="file" name="avatar" class="hidden" onchange="previewImage(event)">
+            {{-- HEADER PROFILE AREA --}}
+            <div class="p-10 pb-6 flex flex-col items-center bg-gradient-to-b from-emerald-50 via-emerald-50/20 to-white relative text-center">
+                
+                {{-- ALERT PESAN SUKSES DARI CONTROLLER --}}
+                @if(session('success'))
+                    <div class="absolute top-4 left-1/2 -translate-x-1/2 w-[90%] max-w-md bg-emerald-500 text-white px-4 py-3 rounded-2xl shadow-xl shadow-emerald-200/50 flex items-center gap-3 animate-[bounce_1s_ease-in-out]">
+                        <i class="fas fa-check-circle text-xl"></i>
+                        <p class="text-xs font-black tracking-wide">{{ session('success') }}</p>
+                    </div>
+                @endif
+
+                {{-- DISPLAY FOTO DENGAN PREVIEW INTERAKTIF --}}
+                <div class="relative group mt-8">
+                    <div class="w-32 h-32 rounded-full overflow-hidden border-4 border-white shadow-2xl ring-4 ring-emerald-500/10 bg-white">
+                        {{-- FIX: Hapus file_exists, panggil pakai asset() agar bebas error symlink XAMPP --}}
+                        <img id="preview" 
+                             src="{{ $user->avatar ? asset('storage/avatars/'.$user->avatar).'?v='.time() : 'https://ui-avatars.com/api/?name='.urlencode($user->first_name.' '.$user->last_name).'&background=10b981&color=fff&bold=true' }}" 
+                             class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" 
+                             alt="Avatar">
+                    </div>
+                    <label class="absolute bottom-0 right-0 bg-emerald-500 hover:bg-emerald-600 p-3 rounded-full cursor-pointer hover:scale-110 transition-all shadow-xl text-white border-4 border-white flex items-center justify-center">
+                        <i class="fas fa-camera text-sm"></i>
+                        <input type="file" name="avatar" class="hidden" onchange="previewImage(event)" accept="image/*">
                     </label>
                 </div>
-                <h1 class="text-3xl font-black mt-4 italic tracking-tighter text-neutral">My <span class="text-success">Camping Profile.</span></h1>
+
+                <h1 class="text-3xl font-black mt-5 italic tracking-tighter text-slate-900 uppercase">
+                    My <span class="text-emerald-500">Camping Profile.</span>
+                </h1>
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">ID Explorer: #LOG-{{ str_pad($user->id, 4, '0', STR_PAD_LEFT) }}</p>
             </div>
 
-            <div class="p-10 space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {{-- FORM ISIAN DATA --}}
+            <div class="p-10 pt-4 space-y-6">
+                
+                {{-- BARIS 1: NAMA DEPAN & BELAKANG --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
                     <div class="relative">
-                        <span class="absolute -top-2 left-4 bg-white px-2 text-[10px] font-black text-gray-400 z-10 tracking-widest">FIRST NAME</span>
-                        <input type="text" name="first_name" value="{{ old('first_name', $user->first_name) }}" class="input input-bordered w-full h-14 rounded-2xl focus:outline-success border-gray-200">
+                        <span class="absolute -top-2 left-4 bg-white px-2 text-[9px] font-black text-slate-400 z-10 tracking-widest">FIRST NAME</span>
+                        <input type="text" name="first_name" value="{{ old('first_name', $user->first_name) }}" class="input input-bordered w-full h-14 rounded-2xl focus:outline-emerald-500 font-bold text-slate-800 @error('first_name') border-rose-500 @else border-slate-200 @enderror text-sm">
+                        @error('first_name') <p class="text-[10px] font-bold text-rose-500 mt-1 ml-2">{{ $message }}</p> @enderror
                     </div>
                     <div class="relative">
-                        <span class="absolute -top-2 left-4 bg-white px-2 text-[10px] font-black text-gray-400 z-10 tracking-widest">LAST NAME</span>
-                        <input type="text" name="last_name" value="{{ old('last_name', $user->last_name) }}" class="input input-bordered w-full h-14 rounded-2xl focus:outline-success border-gray-200">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="relative">
-                        <span class="absolute -top-2 left-4 bg-white px-2 text-[10px] font-black text-gray-400 z-10 tracking-widest">EMAIL ADDRESS</span>
-                        <input type="email" value="{{ $user->email }}" class="input input-bordered w-full h-14 rounded-2xl bg-gray-50 opacity-60 cursor-not-allowed" readonly>
-                    </div>
-                    <div class="relative">
-                        <span class="absolute -top-2 left-4 bg-white px-2 text-[10px] font-black text-gray-400 z-10 tracking-widest">PHONE NUMBER</span>
-                        <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" class="input input-bordered w-full h-14 rounded-2xl focus:outline-success border-gray-200">
+                        <span class="absolute -top-2 left-4 bg-white px-2 text-[9px] font-black text-slate-400 z-10 tracking-widest">LAST NAME</span>
+                        <input type="text" name="last_name" value="{{ old('last_name', $user->last_name) }}" class="input input-bordered w-full h-14 rounded-2xl focus:outline-emerald-500 font-bold text-slate-800 @error('last_name') border-rose-500 @else border-slate-200 @enderror text-sm">
+                        @error('last_name') <p class="text-[10px] font-bold text-rose-500 mt-1 ml-2">{{ $message }}</p> @enderror
                     </div>
                 </div>
 
-                <div class="relative">
-                    <span class="absolute -top-2 left-4 bg-white px-2 text-[10px] font-black text-gray-400 z-10 tracking-widest">STREET ADDRESS</span>
-                    <textarea name="address" rows="2" class="textarea textarea-bordered w-full rounded-2xl focus:outline-success border-gray-200 pt-4">{{ old('address', $user->address) }}</textarea>
+                {{-- BARIS 2: EMAIL & TELEPON --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                    <div class="relative">
+                        <span class="absolute -top-2 left-4 bg-white px-2 text-[9px] font-black text-slate-400 z-10 tracking-widest">EMAIL ADDRESS</span>
+                        <input type="email" value="{{ $user->email }}" class="input input-bordered w-full h-14 rounded-2xl bg-slate-50 text-slate-400 font-bold border-slate-200 text-sm cursor-not-allowed" readonly title="Email tidak dapat diubah demi keamanan">
+                    </div>
+                    <div class="relative">
+                        <span class="absolute -top-2 left-4 bg-white px-2 text-[9px] font-black text-slate-400 z-10 tracking-widest">PHONE NUMBER</span>
+                        <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" class="input input-bordered w-full h-14 rounded-2xl focus:outline-emerald-500 font-bold text-slate-800 @error('phone') border-rose-500 @else border-slate-200 @enderror text-sm">
+                        @error('phone') <p class="text-[10px] font-bold text-rose-500 mt-1 ml-2">{{ $message }}</p> @enderror
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="relative">
-                        <span class="absolute -top-2 left-4 bg-white px-2 text-[10px] font-black text-gray-400 z-10 tracking-widest">COUNTRY</span>
-                        <select name="country" id="select-country" class="w-full">
-                            @if($user->country)
-                                <option value="{{ $user->country }}" selected>{{ $user->country }}</option>
+                {{-- BARIS 3: ALAMAT RUMAH --}}
+                <div class="relative mt-4">
+                    <span class="absolute -top-2 left-4 bg-white px-2 text-[9px] font-black text-slate-400 z-10 tracking-widest">STREET ADDRESS</span>
+                    <textarea name="address" rows="2" class="textarea textarea-bordered w-full rounded-2xl focus:outline-emerald-500 font-bold text-slate-800 @error('address') border-rose-500 @else border-slate-200 @enderror text-sm pt-4 leading-relaxed">{{ old('address', $user->address) }}</textarea>
+                    @error('address') <p class="text-[10px] font-bold text-rose-500 mt-1 ml-2">{{ $message }}</p> @enderror
+                </div>
+
+                {{-- BARIS 4: NEGARA & KOTA (HTML MURNI ANTI GAGAL) --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                    {{-- NEGARA (Pakai Select Bawaan DaisyUI - GLOBAL FULL) --}}
+                    <div class="relative flex flex-col">
+                        <span class="absolute -top-2 left-4 bg-white px-2 text-[9px] font-black text-slate-400 z-10 tracking-widest">COUNTRY</span>
+                        <select name="country" class="select select-bordered w-full h-14 rounded-2xl focus:outline-emerald-500 font-bold text-slate-800 text-sm @error('country') border-rose-500 @else border-slate-200 @enderror">
+                            <option value="">Pilih Negara...</option>
+                            @php 
+                                $countries = [
+                                    "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan", "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bhutan", "Bolivia", "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cabo Verde", "Cambodia", "Cameroon", "Canada", "Central African Republic", "Chad", "Chile", "China", "Colombia", "Comoros", "Congo", "Costa Rica", "Croatia", "Cuba", "Cyprus", "Czechia", "Denmark", "Djibouti", "Dominica", "Dominican Republic", "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia", "Fiji", "Finland", "France", "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Greece", "Grenada", "Guatemala", "Guinea", "Guinea-Bissau", "Guyana", "Haiti", "Honduras", "Hungary", "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland", "Israel", "Italy", "Jamaica", "Japan", "Jordan", "Kazakhstan", "Kenya", "Kiribati", "Kuwait", "Kyrgyzstan", "Laos", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg", "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Mauritania", "Mauritius", "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Morocco", "Mozambique", "Myanmar", "Namibia", "Nauru", "Nepal", "Netherlands", "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Korea", "North Macedonia", "Norway", "Oman", "Pakistan", "Palau", "Palestine", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Poland", "Portugal", "Qatar", "Romania", "Russia", "Rwanda", "Saint Kitts and Nevis", "Saint Lucia", "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", "Sweden", "Switzerland", "Syria", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "Uruguay", "Uzbekistan", "Vanuatu", "Venezuela", "Vietnam", "Yemen", "Zambia", "Zimbabwe"
+                                ]; 
+                                $userCountry = old('country', $user->country);
+                            @endphp
+                            
+                            @foreach($countries as $c)
+                                <option value="{{ $c }}" {{ $userCountry == $c ? 'selected' : '' }}>{{ $c }}</option>
+                            @endforeach
+                            
+                            @if($userCountry && !in_array($userCountry, $countries))
+                                <option value="{{ $userCountry }}" selected>{{ $userCountry }}</option>
                             @endif
-                            <option value="Indonesia">Indonesia</option>
-                            <option value="Malaysia">Malaysia</option>
-                            <option value="Singapore">Singapore</option>
-                            <option value="United States">United States</option>
-                            <option value="Japan">Japan</option>
                         </select>
+                        @error('country') <p class="text-[10px] font-bold text-rose-500 mt-1 ml-2">{{ $message }}</p> @enderror
                     </div>
-                    <div class="relative">
-                        <span class="absolute -top-2 left-4 bg-white px-2 text-[10px] font-black text-gray-400 z-10 tracking-widest">CITY / STATE</span>
-                        <select name="city" id="select-city" class="w-full">
-                            @if($user->city)
-                                <option value="{{ $user->city }}" selected>{{ $user->city }}</option>
-                            @endif
-                            <option value="Bekasi">Bekasi</option>
-                            <option value="Jakarta">Jakarta</option>
-                            <option value="Bandung">Bandung</option>
-                            <option value="Surabaya">Surabaya</option>
-                        </select>
+
+                    {{-- KOTA (Pakai Datalist - Bisa Diketik Bebas Tanpa JS!) --}}
+                    <div class="relative flex flex-col">
+                        <span class="absolute -top-2 left-4 bg-white px-2 text-[9px] font-black text-slate-400 z-10 tracking-widest">CITY / STATE</span>
+                        <input list="city-list" name="city" value="{{ old('city', $user->city) }}" placeholder="Ketik atau pilih kota..." class="input input-bordered w-full h-14 rounded-2xl focus:outline-emerald-500 font-bold text-slate-800 text-sm @error('city') border-rose-500 @else border-slate-200 @enderror">
+                        <datalist id="city-list">
+                            @foreach(['Bekasi', 'Jakarta', 'Bandung', 'Surabaya', 'Bogor', 'Tangerang', 'Bali', 'Tokyo', 'London', 'New York'] as $city)
+                                <option value="{{ $city }}">
+                            @endforeach
+                        </datalist>
+                        @error('city') <p class="text-[10px] font-bold text-rose-500 mt-1 ml-2">{{ $message }}</p> @enderror
                     </div>
                 </div>
 
-                <div class="pt-6 border-t border-dashed border-gray-200">
-                    <h3 class="text-xs font-black italic text-neutral mb-6 uppercase tracking-widest">Security <span class="text-error">Update.</span></h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {{-- PANEL UPDATE KEAMANAN (PASSWORD) --}}
+                <div class="pt-6 mt-6 border-t border-dashed border-slate-200">
+                    <div class="flex items-center gap-2 mb-6">
+                        <i class="fas fa-shield-alt text-rose-500 text-xs"></i>
+                        <h3 class="text-xs font-black italic text-slate-900 uppercase tracking-widest">Security <span class="text-rose-500">Update.</span></h3>
+                    </div>
+                    
+                    <div class="relative flex flex-col mb-6 mt-4">
+                        <span class="absolute -top-2 left-4 bg-white px-2 text-[9px] font-black text-slate-400 z-10 tracking-widest">CURRENT PASSWORD (LAMA)</span>
                         <div class="relative flex items-center">
-                            <span class="absolute -top-2 left-4 bg-white px-2 text-[10px] font-black text-gray-400 z-10 tracking-widest">NEW PASSWORD</span>
-                            <input type="password" id="p1" name="password" class="input input-bordered w-full h-14 rounded-2xl focus:outline-success pr-12">
-                            <button type="button" onclick="togglePass('p1')" class="absolute right-4 text-gray-400 hover:text-success z-20">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
+                            <input type="password" id="p0" name="current_password" class="input input-bordered w-full h-14 rounded-2xl focus:outline-emerald-500 @error('current_password') border-rose-500 @else border-slate-200 @enderror font-bold text-slate-800 pr-12 text-sm" placeholder="Isi untuk konfirmasi update">
+                            <button type="button" onclick="togglePass('p0', 'eye-icon-0')" class="absolute right-4 text-slate-400 hover:text-emerald-500 z-20 transition-colors border-none bg-transparent cursor-pointer">
+                                <i id="eye-icon-0" class="fas fa-eye text-sm"></i>
                             </button>
                         </div>
-                        <div class="relative flex items-center">
-                            <span class="absolute -top-2 left-4 bg-white px-2 text-[10px] font-black text-gray-400 z-10 tracking-widest">CONFIRM PASSWORD</span>
-                            <input type="password" id="p2" name="password_confirmation" class="input input-bordered w-full h-14 rounded-2xl focus:outline-success pr-12">
-                            <button type="button" onclick="togglePass('p2')" class="absolute right-4 text-gray-400 hover:text-success z-20">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                            </button>
+                        @error('current_password') <p class="text-[10px] font-bold text-rose-500 mt-1 ml-2">{{ $message }}</p> @enderror
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                        <div class="relative flex flex-col">
+                            <span class="absolute -top-2 left-4 bg-white px-2 text-[9px] font-black text-slate-400 z-10 tracking-widest">NEW PASSWORD</span>
+                            <div class="relative flex items-center">
+                                <input type="password" id="p1" name="password" class="input input-bordered w-full h-14 rounded-2xl focus:outline-emerald-500 @error('password') border-rose-500 @else border-slate-200 @enderror font-bold text-slate-800 pr-12 text-sm">
+                                <button type="button" onclick="togglePass('p1', 'eye-icon-1')" class="absolute right-4 text-slate-400 hover:text-emerald-500 z-20 transition-colors border-none bg-transparent cursor-pointer">
+                                    <i id="eye-icon-1" class="fas fa-eye text-sm"></i>
+                                </button>
+                            </div>
+                            @error('password') <p class="text-[10px] font-bold text-rose-500 mt-1 ml-2">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="relative flex flex-col mt-4 md:mt-0">
+                            <span class="absolute -top-2 left-4 bg-white px-2 text-[9px] font-black text-slate-400 z-10 tracking-widest">CONFIRM PASSWORD</span>
+                            <div class="relative flex items-center">
+                                <input type="password" id="p2" name="password_confirmation" class="input input-bordered w-full h-14 rounded-2xl focus:outline-emerald-500 border-slate-200 font-bold text-slate-800 pr-12 text-sm">
+                                <button type="button" onclick="togglePass('p2', 'eye-icon-2')" class="absolute right-4 text-slate-400 hover:text-emerald-500 z-20 transition-colors border-none bg-transparent cursor-pointer">
+                                    <i id="eye-icon-2" class="fas fa-eye text-sm"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-success btn-block rounded-2xl h-14 text-white font-black shadow-lg border-none hover:scale-[1.01] transition-all mt-4">
+                {{-- TOMBOL SUBMIT EKSEKUSI --}}
+                <button type="submit" id="btnUpdateProfile" class="btn btn-block bg-emerald-500 hover:bg-emerald-600 h-16 rounded-2xl text-white font-black text-sm uppercase tracking-[0.2em] shadow-xl shadow-emerald-100 border-none transition-all hover:scale-[1.01] active:scale-95 mt-6 cursor-pointer flex justify-center items-center gap-2">
                     UPDATE MY PROFILE
                 </button>
             </div>
@@ -136,39 +212,19 @@
     </div>
 </div>
 
+@push('scripts')
 <script>
     $(document).ready(function() {
-        // 1. Inisialisasi Select2 untuk Negara
-        $('#select-country').select2({
-            placeholder: "Pilih Negara...",
-            allowClear: true,
-            // Kita pakai list manual dulu biar PASTI MUNCUL & CEPAT
-            data: [
-                { id: 'Indonesia', text: 'Indonesia' },
-                { id: 'Malaysia', text: 'Malaysia' },
-                { id: 'Singapore', text: 'Singapore' },
-                { id: 'Japan', text: 'Japan' },
-                { id: 'United States', text: 'United States' },
-                { id: 'Germany', text: 'Germany' },
-                { id: 'Australia', text: 'Australia' }
-            ]
-        });
-    
-
-    $('#select-city').select2({
-            placeholder: "Ketik atau Pilih Kota...",
-            tags: true, // User bisa ngetik manual kalau gak ada di list
-            allowClear: true,
-            data: [
-                { id: 'Bekasi', text: 'Bekasi' },
-                { id: 'Jakarta', text: 'Jakarta' },
-                { id: 'Bandung', text: 'Bandung' },
-                { id: 'Surabaya', text: 'Surabaya' }
-            ]
+        // Proteksi Double Submit
+        $('#profileForm').on('submit', function() {
+            const btn = document.getElementById('btnUpdateProfile');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner animate-spin"></i> MEMPROSES DATA...';
+            btn.classList.add('opacity-80', 'cursor-not-allowed');
         });
     });
 
-    // Preview Foto
+    // JavaScript Live Preview Upload Image
     function previewImage(event) {
         var reader = new FileReader();
         reader.onload = function(){
@@ -177,10 +233,21 @@
         reader.readAsDataURL(event.target.files[0]);
     }
 
-    // Show/Hide Password
-    function togglePass(id) {
-        const el = document.getElementById(id);
-        el.type = el.type === 'password' ? 'text' : 'password';
+    // Interactive Show/Hide Password
+    function togglePass(inputId, iconId) {
+        const input = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash', 'text-emerald-500');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('fa-eye-slash', 'text-emerald-500');
+            icon.classList.add('fa-eye');
+        }
     }
 </script>
+@endpush
 @endsection
