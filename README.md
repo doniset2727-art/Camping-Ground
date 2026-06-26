@@ -30,7 +30,7 @@ Catatan *step-by-step* perbaikan besar (*Bug Fixing*), pengamanan enkripsi, dan 
 
 ### 2. Sinkronisasi Variabel Validasi Signature Midtrans
 * **Masalah:** Terjadi *Internal Server Error (500)* pada log Ngrok pasca-pembayaran karena adanya ketidakcocokan gaya penulisan variabel (*typo underscore* seperti `$order_id`, `$status_code`, `$gross_amount`) yang menyebabkan PHP mengalami kegagalan runtime (*undefined variable*).
-* **Solusi:** Melakukan refaktorisasi menyeluruh menggunakan standarisasi *camelCase* (`$orderId`, `$statusCode`, `$grossAmount`, `$serverKey`) dan mensinkronisasikannya secara presisi ke dalam fungsi enkripsi `hash("sha512", ...)` sesuai spesifikasi resmi dokumentasi Midtrans.
+* **Solusi:** Memastikan variabel yang digunakan untuk membuat *signature key hash* (`$request->order_id`, `$request->status_code`, `$request->gross_amount`) sama persis dengan properti yang dikirim oleh Midtrans, lalu menggabungkannya dengan `server_key` untuk proses enkripsi `hash("sha512", ...)` yang valid.
 
 ### 3. Resolusi Validasi Kontrak ENUM Database MySQL
 * **Masalah:** Log Ngrok mendeteksi kesalahan `400 Bad Request` dengan pesan error: `SQLSTATE[01000]: Warning: 1265 Data truncated for column 'status' at row 1`. MySQL menolak memasukkan string status `'settlement'` karena tipe data kolom `status` di database berupa `ENUM` dan hanya menerima opsi terbatas (`success`, `pending`, `cancelled`).

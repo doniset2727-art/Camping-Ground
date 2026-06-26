@@ -11,10 +11,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Mendaftarkan dan memanggil seluruh seeder secara berurutan
         $this->call([
-            AdminSeeder::class,    // Mengisi akun master Super Admin utama
-            CampsiteSeeder::class, // Mengisi master data slot area perkemahan
+            AdminSeeder::class,
+            CampsiteSeeder::class, // Tambahkan baris ini di bawah AdminSeeder
         ]);
     }
 }

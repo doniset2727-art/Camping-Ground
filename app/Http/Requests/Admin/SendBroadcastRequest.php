@@ -15,7 +15,8 @@ class SendBroadcastRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'message' => 'required|string|min:10',
+            // FIX: Tambahkan batas maksimal 4000 karakter agar sesuai limit API WhatsApp/Fonnte
+            'message' => 'required|string|min:10|max:4000',
         ];
     }
 
@@ -23,7 +24,9 @@ class SendBroadcastRequest extends FormRequest
     {
         return [
             'message.required' => 'Pesan promosi tidak boleh kosong.',
-            'message.min'      => 'Pesan terlalu singkat. Buat minimal 10 karakter.',
+            'message.string'   => 'Format pesan harus berupa teks.',
+            'message.min'      => 'Pesan terlalu singkat. Buat minimal 10 karakter agar lebih informatif.',
+            'message.max'      => 'Pesan terlalu panjang. Maksimal 4000 karakter agar tidak ditolak oleh server WhatsApp.',
         ];
     }
 }

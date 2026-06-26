@@ -27,6 +27,10 @@
             <ul class="hidden md:flex items-center gap-8 font-black text-[11px] uppercase tracking-[0.2em] text-white/90 italic list-none m-0 p-0" id="navLinks">
                 <li><a href="{{ url('/') }}#home" class="hover:text-emerald-400 transition-all no-underline text-inherit">Home</a></li>
                 <li><a href="{{ url('/') }}#explore" class="hover:text-emerald-400 transition-all no-underline text-inherit">Destinasi</a></li>
+                
+                {{-- UPDATE: Menu Baru Sewa Alat --}}
+                <li><a href="{{ url('/') }}#fasilitas-sewa" class="hover:text-emerald-400 transition-all no-underline text-inherit">Sewa Alat</a></li>
+                
                 <li><a href="{{ url('/') }}#reviews" class="hover:text-emerald-400 transition-all no-underline text-inherit">Review</a></li>
                 @auth
                 <li><a href="{{ route('bookings.history') }}" class="{{ !$isHome ? 'text-emerald-400' : 'hover:text-emerald-400' }} transition-all no-underline text-inherit">Riwayat</a></li>
@@ -38,18 +42,22 @@
             {{-- USER AREA (Desktop & Mobile Avatar) --}}
             @auth
                 <div class="dropdown dropdown-end">
-                    <label tabindex="0" class="btn btn-ghost btn-circle avatar border-2 border-white/20 hover:border-emerald-400 transition-all p-0.5 bg-white/5 cursor-pointer">
-                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center ring-2 ring-emerald-500/20">
-                            <span class="text-xs font-black not-italic">{{ strtoupper(substr(auth()->user()->name, 0, 2)) }}</span>
+                    <label tabindex="0" class="btn btn-ghost btn-circle avatar hover:scale-105 transition-all p-0 bg-transparent cursor-pointer">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden ring-2 ring-emerald-500/50 shadow-lg bg-white">
+                            <img src="{{ Auth::user()->avatar ? asset('storage/avatars/'.Auth::user()->avatar).'?v='.time() : 'https://ui-avatars.com/api/?name='.urlencode(Auth::user()->first_name.' '.Auth::user()->last_name).'&background=10b981&color=fff&bold=true' }}" 
+                                 class="w-full h-full object-cover" 
+                                 alt="User Avatar">
                         </div>
                     </label>
                     <ul tabindex="0" class="dropdown-content z-[110] menu p-4 shadow-2xl bg-white rounded-[2.5rem] w-64 sm:w-72 mt-6 border border-slate-100 animate-in fade-in slide-in-from-top-4">
                         <div class="px-6 py-5 mb-4 bg-slate-50 rounded-[2rem]">
                             <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Authenticated Explorer</p>
-                            <p class="font-black text-slate-900 truncate text-sm sm:text-base italic">{{ auth()->user()->name }}</p>
+                            <p class="font-black text-slate-900 truncate text-sm sm:text-base italic">
+                                {{ Auth::user()->first_name }} {{ Auth::user()->last_name }}
+                            </p>
                         </div>
                         
-                        @if(auth()->user()->role === 'admin')
+                        @if(Auth::user()->role === 'admin')
                         <li><a href="{{ route('admin.dashboard') }}" class="py-4 font-black text-emerald-600 hover:bg-emerald-50 rounded-2xl px-6 no-underline">Dashboard Admin</a></li>
                         <div class="my-1 border-t border-slate-100"></div>
                         @endif
@@ -67,10 +75,8 @@
                 </div>
             @else
                 <div class="hidden md:flex items-center gap-4">
-                    {{-- FIX CRITICAL: Menambahkan fungsi Route::has() sebagai jaring pengaman agar tidak error 500 --}}
                     <a href="{{ Route::has('login') ? route('login') : url('/login') }}" class="text-white font-black text-[11px] uppercase tracking-widest italic no-underline hover:text-emerald-400 transition-colors" id="loginBtn">Login</a>
                     
-                    {{-- FIX CRITICAL: Menambahkan fungsi Route::has() untuk register --}}
                     <a href="{{ Route::has('register') ? route('register') : url('/register') }}" class="bg-emerald-500 hover:bg-emerald-400 text-white font-black text-[11px] uppercase tracking-[0.2em] px-8 py-3.5 rounded-full shadow-2xl shadow-emerald-500/40 transition-all italic no-underline">Daftar</a>
                 </div>
             @endauth
@@ -88,13 +94,16 @@
     <div class="flex flex-col gap-6 text-white text-xl font-black italic uppercase tracking-tighter">
         <a href="{{ url('/') }}#home" class="mobile-nav-link hover:text-emerald-400 transition-colors border-b border-white/10 pb-4 no-underline">Home</a>
         <a href="{{ url('/') }}#explore" class="mobile-nav-link hover:text-emerald-400 transition-colors border-b border-white/10 pb-4 no-underline">Destinasi</a>
+        
+        {{-- UPDATE: Menu Baru Sewa Alat versi Mobile --}}
+        <a href="{{ url('/') }}#fasilitas-sewa" class="mobile-nav-link hover:text-emerald-400 transition-colors border-b border-white/10 pb-4 no-underline">Sewa Alat</a>
+        
         <a href="{{ url('/') }}#reviews" class="mobile-nav-link hover:text-emerald-400 transition-colors border-b border-white/10 pb-4 no-underline">Review</a>
         
         @auth
             <a href="{{ route('bookings.history') }}" class="mobile-nav-link hover:text-emerald-400 transition-colors border-b border-white/10 pb-4 no-underline">Riwayat Pesanan</a>
         @else
             <div class="flex flex-col gap-4 mt-8">
-                {{-- FIX CRITICAL: Jaring pengaman Route::has() untuk menu mobile --}}
                 <a href="{{ Route::has('login') ? route('login') : url('/login') }}" class="mobile-nav-link w-full py-4 rounded-2xl border border-white/20 text-center text-sm tracking-widest hover:bg-white/5 transition-colors no-underline text-white">Login Akun</a>
                 <a href="{{ Route::has('register') ? route('register') : url('/register') }}" class="mobile-nav-link w-full py-4 rounded-2xl bg-emerald-500 text-white text-center text-sm tracking-widest shadow-lg shadow-emerald-500/30 no-underline">Daftar Sekarang</a>
             </div>
@@ -102,11 +111,9 @@
     </div>
 </div>
 
-{{-- Script UI dimasukkan ke stack scripts Laravel --}}
 @push('scripts')
 <script>
     document.addEventListener("DOMContentLoaded", function() {
-        // 1. SCROLL EFFECT NAVBAR
         const isHome = {{ $isHome ? 'true' : 'false' }};
         const nav = document.getElementById('mainNavbar');
         const navLinks = document.getElementById('navLinks');
@@ -124,7 +131,6 @@
             }
         });
 
-        // 2. MOBILE MENU HANDLER
         const mobileMenuToggle = document.getElementById('mobileMenuToggle');
         const mobileMenuDrawer = document.getElementById('mobileMenuDrawer');
         const mobileIcon = mobileMenuToggle.querySelector('i');
@@ -147,11 +153,15 @@
             }
         }
 
-        mobileMenuToggle.addEventListener('click', toggleMenu);
+        if (mobileMenuToggle) {
+            mobileMenuToggle.addEventListener('click', toggleMenu);
+        }
 
-        mobileLinks.forEach(link => {
-            link.addEventListener('click', toggleMenu);
-        });
+        if (mobileLinks) {
+            mobileLinks.forEach(link => {
+                link.addEventListener('click', toggleMenu);
+            });
+        }
     });
 </script>
 @endpush

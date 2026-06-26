@@ -6,24 +6,18 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
-    public function up()
+    public function up(): void
     {
         Schema::table('camping_grounds', function (Blueprint $table) {
-            // Default true agar data lama tetap muncul, tapi admin bisa mematikan jika perlu
-            $table->boolean('is_active')->default(true); 
+            // Menambah kolom tiket setelah kolom harga lahan, default 0
+            $table->decimal('ticket_price', 12, 2)->default(0)->after('price_per_night');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::table('camping_grounds', function (Blueprint $table) {
-            //
+            $table->dropColumn('ticket_price');
         });
     }
 };

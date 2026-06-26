@@ -15,19 +15,25 @@ class StoreReviewRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'booking_id'        => 'required|exists:bookings,id',
             'camping_ground_id' => 'required|exists:camping_grounds,id',
             'rating'            => 'required|integer|min:1|max:5',
-            'comment'           => 'required|string|min:5|max:500',
+            'comment'           => 'required|string|min:10|max:500', 
         ];
     }
     
     public function messages(): array
     {
         return [
-            'rating.min'    => 'Rating minimal adalah 1 bintang.',
-            'rating.max'    => 'Rating maksimal adalah 5 bintang.',
-            'comment.min'   => 'Ulasan terlalu singkat, minimal 5 karakter.',
-            'comment.max'   => 'Ulasan terlalu panjang, maksimal 500 karakter.',
+            'booking_id.required'        => 'Data pesanan tidak ditemukan. Pastikan kamu mengakses dari link yang benar.',
+            'booking_id.exists'          => 'Karcis pesanan tidak valid di sistem kami.',
+            'camping_ground_id.required' => 'Lokasi camping tidak valid.',
+            'rating.required'            => 'Kamu belum memberikan bintang penilaian.',
+            'rating.min'                 => 'Penilaian minimal adalah 1 bintang.',
+            'rating.max'                 => 'Penilaian maksimal adalah 5 bintang.',
+            'comment.required'           => 'Kolom ulasan tidak boleh kosong.',
+            'comment.min'                => 'Ulasan terlalu singkat. Bagikan sedikit lebih banyak pengalaman serumu! (min. 10 karakter)',
+            'comment.max'                => 'Ulasan terlalu panjang, maksimal 500 karakter.',
         ];
     }
 }

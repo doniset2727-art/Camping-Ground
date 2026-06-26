@@ -19,21 +19,29 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->foreignId('camping_ground_id')->constrained('camping_grounds')->onDelete('cascade');
             
-            // Tanggal dan Guest
-            $table->date('check_in')->index(); // Ditambahkan index untuk query cepat
-            $table->date('check_out')->index(); // Ditambahkan index untuk query cepat
-            $table->integer('guest_count');
+            // Tanggal dan Kuota (HIBRIDA)
+            $table->dateTime('check_in')->index(); 
+            $table->dateTime('check_out')->index(); 
+            $table->integer('slot_count')->default(1)->comment('Jumlah lahan/tenda yang disewa');
+            $table->integer('guest_count')->comment('Jumlah orang (untuk tiket masuk)'); 
             
-            // Menggunakan decimal untuk presisi keuangan
+            // Keuangan & Pembayaran
             $table->decimal('total_price', 12, 2); 
+            $table->string('payment_type')->nullable()->comment('Contoh: bank_transfer, gopay, dll');
+            $table->string('payment_method')->nullable()->comment('Contoh: bca, bri, gopay');
             
             $table->text('note')->nullable();
             $table->string('snap_token')->nullable();
             
             // Status booking
-            $table->enum('status', ['pending', 'success', 'confirmed', 'cancelled', 'expired'])
-                  ->default('pending')
-                  ->index(); // Index agar filter status di dashboard admin cepat
+            $table->enum('status', [
+                'pending', 
+                'success', 
+                'settlement', 
+                'checked_in', 
+                'cancelled', 
+                'expired'
+            ])->default('pending')->index(); 
             
             $table->timestamps();
         });

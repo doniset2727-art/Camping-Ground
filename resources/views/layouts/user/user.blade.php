@@ -15,7 +15,7 @@
     
     {{-- Fonts & Icons --}}
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     {{-- Dependencies --}}
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -23,9 +23,7 @@
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     
     <style>
-        html {
-            scroll-behavior: smooth;
-        }
+        html { scroll-behavior: smooth; }
         body { 
             font-family: 'Plus Jakarta Sans', sans-serif; 
             -webkit-font-smoothing: antialiased;
@@ -40,9 +38,7 @@
         ::-webkit-scrollbar-thumb:hover { background: #059669; }
 
         /* Animasi halusan untuk Alert */
-        .alert-animate {
-            animation: slideIn 0.5s ease forwards;
-        }
+        .alert-animate { animation: slideIn 0.5s ease forwards; }
         @keyframes slideIn {
             from { transform: translateX(100%); opacity: 0; }
             to { transform: translateX(0); opacity: 1; }

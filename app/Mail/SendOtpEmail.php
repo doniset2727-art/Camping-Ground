@@ -9,23 +9,23 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class SendOtpEmail extends Mailable
+class SendOtpEmail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
-    // Menambahkan strict type 'string' untuk keamanan memori
-    public string $otpCode;
+    // FIX: Mengubah strict type menjadi 'int' agar selaras dengan hasil random_int() di Controller dan Job
+    public int $otpCode;
 
     /**
      * Menerima lemparan kode OTP dari Job
      */
-    public function __construct(string $otpCode)
+    public function __construct(int $otpCode)
     {
         $this->otpCode = $otpCode;
     }
 
     /**
-     * Mengatur Judul/Subjek Surat di Kotak Masuk
+     * Mengatur Judul/Subjek Surat di Kotak Masuk Email
      */
     public function envelope(): Envelope
     {
@@ -35,13 +35,16 @@ class SendOtpEmail extends Mailable
     }
 
     /**
-     * Mengatur Tampilan Isi Surat (Menggunakan View Sederhana)
+     * Mengatur Tampilan Isi Surat
      */
     public function content(): Content
     {
         return new Content(
-            // Pastikan Anda memiliki file resources/views/auth/register-otp/email-template.blade.php
             view: 'auth.register-otp.email-template',
+            // FIX: Eksplisit melempar data ke file Blade agar lebih mudah dilacak
+            with: [
+                'otpCode' => $this->otpCode,
+            ],
         );
     }
 

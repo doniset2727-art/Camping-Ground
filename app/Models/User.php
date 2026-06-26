@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -17,9 +18,8 @@ class User extends Authenticatable implements MustVerifyEmail
      * Atribut yang dapat diisi secara massal (Mass Assignment).
      */
     protected $fillable = [
-        'name', 
-        'first_name', // Ditambahkan agar sinkron dengan database
-        'last_name',  // Ditambahkan agar sinkron dengan database
+        'first_name', 
+        'last_name',  
         'email', 
         'avatar',
         'password',
@@ -28,7 +28,6 @@ class User extends Authenticatable implements MustVerifyEmail
         'city', 
         'country',
         'role',
-        // 'email_verified_at' DIHAPUS demi keamanan!
     ];
 
     /**
@@ -40,7 +39,12 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     /**
-     * Mengonversi tipe data atribut (Data Casting).
+     * Atribut tambahan yang otomatis disertakan saat User di-convert ke JSON/Array
+     */
+    protected $appends = ['avatar_url', 'full_name'];
+
+    /**
+     * Mengonversi tipe data atribut.
      */
     protected function casts(): array
     {
@@ -50,34 +54,50 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    /**
-     * Accessor: Mendapatkan URL foto profil secara dinamis.
-     */
-    public function getAvatarUrlAttribute(): string
-    {
-        if ($this->avatar) {
-            // Umumnya file disimpan di disk 'public' (storage/app/public/avatars)
-            // Pastikan Anda sudah menjalankan `php artisan storage:link`
-            return asset('storage/avatars/' . $this->avatar);
-        }
+    // --- ACCESSORS ---
 
-        // Generate otomatis berbasis inisial nama jika tidak ada foto
-        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&background=random&color=fff';
+    /**
+     * Gabungan nama untuk tampilan.
+     */
+    protected function fullName(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => trim("{$this->first_name} {$this->last_name}")
+        );
     }
 
     /**
-     * RELASI ELOQUENT: Seorang User memiliki banyak Booking
+     * Mendapatkan URL foto profil.
      */
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::make(
+            get: function () {
+                if ($this->avatar) {
+                    return asset('storage/avatars/' . $this->avatar);
+                }
+                // Pakai full_name untuk inisial
+                return 'https://ui-avatars.com/api/?name=' . urlencode($this->full_name) . '&background=random&color=fff';
+            }
+        );
+    }
+
+    // --- RELATIONSHIPS ---
+
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
     }
 
-    /**
-     * RELASI ELOQUENT: Seorang User memiliki banyak Review
-     */
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
+    }
+
+    // --- HELPERS ---
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
     }
 }

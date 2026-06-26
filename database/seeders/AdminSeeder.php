@@ -8,14 +8,16 @@ use Illuminate\Support\Facades\Hash;
 
 class AdminSeeder extends Seeder
 {
-    public function run()
+    /**
+     * Run the database seeds.
+     */
+    public function run(): void
     {
         User::updateOrCreate(
             ['email' => 'admin@skyline.com'], // Kunci pengecekan berbasis email unik
             [
                 'first_name'        => 'Admin',
                 'last_name'         => 'Skyline',
-                'name'              => 'Admin Skyline',
                 'password'          => Hash::make('Adminsky2026!'), 
                 'phone'             => '081234567890',
                 'address'           => 'Kantor Pengelola Skyline Grounds',

@@ -1,85 +1,128 @@
 @extends('layouts.user.user')
 
+@section('title', 'Status Reservasi - Skyline Grounds')
+
 @section('content')
-<div class="min-h-screen bg-gray-50 flex items-center justify-center py-24 px-4">
-    <div class="max-w-md w-full bg-white rounded-[3rem] shadow-2xl overflow-hidden border border-gray-100 p-10 text-center">
+<div class="min-h-screen bg-slate-50 flex items-center justify-center py-24 px-4 pt-32">
+    <div class="max-w-md w-full bg-white rounded-[3rem] shadow-xl shadow-slate-200/50 overflow-hidden border border-slate-100 p-10 text-center relative">
         
         @php
-            // FIX: Standardisasi Single Source of Truth
             $siteData = $booking->campingGround;
+            $isOpenSpace = $siteData && $siteData->category === 'Open Space';
+            $checkIn = \Carbon\Carbon::parse($booking->check_in);
+            $checkOut = \Carbon\Carbon::parse($booking->check_out);
         @endphp
 
-        {{-- FIX: Memperluas cakupan status sukses sesuai standar Midtrans & Admin --}}
-        @if(in_array(strtolower($booking->status), ['success', 'settlement', 'capture', 'checked_in']))
+        @if($booking->isPaid() || strtolower($booking->status) == 'checked_in')
             {{-- ========================================== --}}
             {{-- TAMPILAN JIKA PEMBAYARAN SUDAH BERHASIL    --}}
             {{-- ========================================== --}}
-            <div class="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
-                </svg>
+            
+            {{-- Dekorasi Latar --}}
+            <div class="absolute top-0 left-0 w-full h-2 bg-emerald-500"></div>
+
+            <div class="w-24 h-24 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner border-4 border-white">
+                <i class="fas fa-check text-4xl text-emerald-500"></i>
             </div>
 
-            <h1 class="text-3xl font-black italic text-slate-900 uppercase tracking-tighter mb-2">
-                PEMBAYARAN BERHASIL!
+            <h1 class="text-2xl font-black italic text-slate-900 uppercase tracking-tighter mb-2">
+                Pembayaran Berhasil!
             </h1>
-            <p class="text-slate-400 font-medium mb-10 leading-relaxed">
-                Terima kasih! Pembayaran kamu sudah kami terima. Slot <span class="text-emerald-600 font-bold">{{ $siteData->name ?? 'Skyline Ground' }}</span> sudah resmi milikmu.
+            <p class="text-slate-400 text-xs font-bold mb-8 leading-relaxed">
+                Terima kasih! Pembayaran telah diterima. Slot <span class="text-emerald-600 uppercase tracking-tight">{{ $siteData->name ?? 'Skyline Ground' }}</span> sudah resmi menjadi milikmu.
             </p>
 
-            <div class="bg-emerald-50 rounded-3xl p-6 mb-10 text-left space-y-3 border border-emerald-100">
-                <div class="flex justify-between border-b border-emerald-200/50 pb-2">
-                    <span class="text-[10px] font-black text-emerald-800/40 uppercase tracking-widest">Status</span>
-                    <span class="text-xs font-black text-emerald-600 uppercase">Sudah Lunas</span>
+            {{-- Detail Rangkuman Transaksi Lunas --}}
+            <div class="bg-slate-50 rounded-3xl p-6 mb-8 text-left space-y-4 border border-slate-100">
+                <div class="flex justify-between items-end border-b border-slate-200/60 pb-3">
+                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Status</span>
+                    <span class="text-[10px] font-black text-emerald-600 uppercase flex items-center gap-1">
+                        <i class="fas fa-shield-check"></i> Lunas
+                    </span>
                 </div>
-                <div class="flex justify-between">
-                    <span class="text-[10px] font-black text-emerald-800/40 uppercase tracking-widest">Invoice</span>
-                    <span class="text-xs font-black text-slate-900 uppercase">{{ $booking->invoice_number }}</span>
+                <div class="flex justify-between items-end border-b border-slate-200/60 pb-3">
+                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Jadwal Tiba</span>
+                    <span class="text-[10px] font-black text-slate-900 uppercase tracking-tight">{{ $checkIn->format($isOpenSpace ? 'd M Y, H:i' : 'd M Y') }}</span>
+                </div>
+                @if($isOpenSpace)
+                <div class="flex justify-between items-end border-b border-slate-200/60 pb-3">
+                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Lahan</span>
+                    <span class="text-[10px] font-black text-sky-600 uppercase tracking-tight">{{ $booking->slot_count }} Kavling</span>
+                </div>
+                @endif
+                <div class="flex justify-between items-end border-b border-slate-200/60 pb-3">
+                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Invoice</span>
+                    <span class="text-xs font-black text-slate-900 uppercase tracking-tight">#{{ $booking->invoice_number }}</span>
+                </div>
+                <div class="flex justify-between items-end">
+                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Metode</span>
+                    <span class="text-[10px] font-black text-slate-900 uppercase tracking-tight">{{ $booking->payment_method_label }}</span>
                 </div>
             </div>
 
-            <a href="{{ route('bookings.history') }}" class="btn btn-block h-16 rounded-2xl bg-slate-900 text-white font-black text-lg border-none shadow-xl hover:bg-slate-800 transition-all hover:scale-105 uppercase mb-4 flex items-center justify-center no-underline">
-                Lihat Riwayat Pesanan
-            </a>
+            {{-- Tombol Aksi --}}
+            <div class="flex flex-col gap-3 mb-6">
+                <a href="{{ route('bookings.invoice', $booking->id) }}" target="_blank" class="w-full h-14 rounded-2xl bg-emerald-500 text-white font-black text-[11px] border-none shadow-lg shadow-emerald-500/30 hover:bg-emerald-600 transition-all hover:-translate-y-0.5 uppercase flex items-center justify-center gap-2 no-underline">
+                    <i class="fas fa-file-invoice"></i> Lihat E-Receipt
+                </a>
+                <a href="{{ route('bookings.history') }}" class="w-full h-14 rounded-2xl bg-slate-900 text-white font-black text-[11px] border-none shadow-xl hover:bg-slate-800 transition-all hover:-translate-y-0.5 uppercase flex items-center justify-center no-underline">
+                    Ke Riwayat Pesanan
+                </a>
+            </div>
 
         @else
             {{-- ========================================== --}}
             {{-- TAMPILAN JIKA MASIH MENUNGGU PEMBAYARAN    --}}
             {{-- ========================================== --}}
-            <div class="w-24 h-24 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner animate-pulse">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+            
+            {{-- Dekorasi Latar --}}
+            <div class="absolute top-0 left-0 w-full h-2 bg-amber-500"></div>
+
+            <div class="w-24 h-24 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner animate-pulse border-4 border-white">
+                <i class="fas fa-wallet text-4xl text-amber-500"></i>
             </div>
 
-            <h1 class="text-3xl font-black italic text-slate-900 uppercase tracking-tighter mb-2">
-                PESANAN DIBUAT!
+            <h1 class="text-2xl font-black italic text-slate-900 uppercase tracking-tighter mb-2">
+                Pesanan Dibuat!
             </h1>
-            <p class="text-slate-400 font-medium mb-10 leading-relaxed">
-                Selesaikan pembayaran sekarang untuk mengamankan slot <span class="text-emerald-600 font-bold">{{ $siteData->name ?? 'Skyline Ground' }}</span> kamu sebelum hangus!
+            <p class="text-slate-400 text-xs font-bold mb-8 leading-relaxed">
+                Segera selesaikan pembayaran untuk mengamankan slot <span class="text-emerald-600 uppercase tracking-tight">{{ $siteData->name ?? 'Skyline Ground' }}</span> kamu sebelum hangus!
             </p>
 
-            <div class="bg-gray-50 rounded-3xl p-6 mb-10 text-left space-y-3 border border-gray-100">
-                <div class="flex justify-between border-b border-gray-200 pb-2">
-                    <span class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Metode</span>
-                    <span class="text-xs font-black text-slate-900 uppercase">Midtrans Gateway</span>
+            {{-- Detail Tagihan (Menampilkan Ringkasan Sebelum Bayar) --}}
+            <div class="bg-slate-50 rounded-3xl p-6 mb-8 text-left space-y-4 border border-slate-100">
+                <div class="flex justify-between items-end border-b border-slate-200/60 pb-3">
+                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Jadwal Tiba</span>
+                    <span class="text-[10px] font-black text-slate-900 uppercase tracking-tight">{{ $checkIn->format($isOpenSpace ? 'd M Y, H:i' : 'd M Y') }}</span>
                 </div>
-                <div class="flex justify-between">
-                    <span class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Tagihan</span>
-                    <span class="text-sm font-black text-emerald-600 uppercase">Rp {{ number_format($booking->total_price, 0, ',', '.') }}</span>
+                @if($isOpenSpace)
+                <div class="flex justify-between items-end border-b border-slate-200/60 pb-3">
+                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Lahan</span>
+                    <span class="text-[10px] font-black text-sky-600 uppercase tracking-tight">{{ $booking->slot_count }} Kavling</span>
+                </div>
+                @endif
+                <div class="flex justify-between items-end border-b border-slate-200/60 pb-3">
+                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Tamu</span>
+                    <span class="text-[10px] font-black text-slate-900 uppercase tracking-tight">{{ $booking->guest_count }} Orang</span>
+                </div>
+                <div class="flex justify-between items-end">
+                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total Tagihan</span>
+                    <span class="text-sm font-black text-emerald-600 uppercase italic">Rp {{ number_format($booking->total_price, 0, ',', '.') }}</span>
                 </div>
             </div>
 
-            <button id="pay-button" class="w-full h-16 rounded-2xl bg-emerald-600 text-white font-black text-lg border-none shadow-xl shadow-emerald-200 transition-all hover:scale-105 uppercase mb-4 cursor-pointer">
-                Bayar Sekarang
+            <button id="pay-button" class="w-full h-14 rounded-2xl bg-emerald-600 text-white font-black text-[11px] tracking-widest border-none shadow-xl shadow-emerald-200 transition-all hover:-translate-y-0.5 uppercase mb-6 cursor-pointer flex justify-center items-center gap-2">
+                Bayar Sekarang <i class="fas fa-arrow-right"></i>
             </button>
         @endif
         
-        <a href="{{ route('home') }}" class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] hover:text-emerald-600 transition-colors no-underline">Kembali ke Beranda</a>
+        <a href="{{ route('home') }}" class="text-[9px] font-black text-slate-300 uppercase tracking-[0.2em] hover:text-emerald-600 transition-colors no-underline">
+            Kembali ke Beranda
+        </a>
     </div>
 </div>
 
-{{-- FIX: Dynamic Script URL based on Environment and Safe Client Key call via Config --}}
+{{-- Dynamic Script URL based on Environment and Safe Client Key call via Config --}}
 @php
     $midtransIsProduction = config('services.midtrans.is_production', false);
     $midtransScriptUrl = $midtransIsProduction ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js';
@@ -96,7 +139,7 @@
                     window.location.href = "{{ route('bookings.history') }}";
                 },
                 onPending: function(result){
-                    alert("Pesanan kamu menunggu pembayaran. Silakan cek email atau aplikasi pembayaran kamu.");
+                    alert("Pesanan kamu menunggu pembayaran. Silakan cek aplikasi pembayaran kamu.");
                     window.location.href = "{{ route('bookings.history') }}";
                 },
                 onError: function(result){

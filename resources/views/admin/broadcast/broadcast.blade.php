@@ -89,11 +89,20 @@
 </div>
 
 <script>
-    // Proteksi UX: Mencegah klik ganda sambil memberikan umpan balik Asinkron
-    document.getElementById('broadcastForm').addEventListener('submit', function() {
+    // Proteksi UX: Mencegah klik ganda sambil memberikan konfirmasi & umpan balik Asinkron
+    document.getElementById('broadcastForm').addEventListener('submit', function(e) {
+        // FIX BARU: Tambahkan validasi persetujuan sebelum mengirim
+        const target = "{{ $targetCount }}";
+        const isConfirmed = confirm(`PERINGATAN!\n\nApakah Anda yakin ingin menyiarkan pesan ini ke ${target} pelanggan sekaligus?\nPastikan Anda sudah mengecek ejaan dan format pesannya!`);
+        
+        if (!isConfirmed) {
+            e.preventDefault(); // Batalkan pengiriman jika Admin klik 'Cancel'
+            return;
+        }
+
         const btn = document.getElementById('btnSubmit');
         btn.disabled = true;
-        // FIX: Update teks loading agar selaras dengan arsitektur latar belakang (Queue/Job)
+        // Update teks loading agar selaras dengan arsitektur latar belakang (Queue/Job)
         btn.innerHTML = '<i class="fas fa-spinner animate-spin mr-1"></i> Mendelegasikan ke Sistem Antrean...';
         btn.classList.remove('bg-emerald-500', 'hover:bg-emerald-400');
         btn.classList.add('bg-slate-400', 'cursor-not-allowed');

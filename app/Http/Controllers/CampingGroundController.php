@@ -17,44 +17,35 @@ class CampingGroundController extends Controller
     ) {}
 
     /**
-     * Mengambil & Memfilter Katalog Camping Ground (Sisi Publik/Tamu)
+     * Mengambil & Memfilter Katalog Camping Ground (Sisi Publik/API)
      */
     public function index(Request $request)
     {
-        // FIX: Hanya tampilkan area perkemahan yang sedang aktif beroperasi
-        $query = CampingGround::where('is_active', true);
-
-        // Filter berdasarkan Nama Area
-        if ($request->filled('name')) {
-            $query->where('name', 'like', '%' . $request->name . '%');
-        }
-
-        // Filter berdasarkan Kategori Wisata
-        if ($request->filled('category')) {
-            $query->where('category', 'like', '%' . $request->category . '%');
-        }
-
-        // Filter berdasarkan Harga Maksimal per Malam
-        if ($request->filled('max_price')) {
-            $query->where('price_per_night', '<=', $request->max_price);
-        }
-
-        // FIX: Gunakan latest() agar data terbaru muncul paling atas
-        $results = $query->latest()->get();
+        // FIX: Menggunakan Eloquent 'when()' agar filter jauh lebih bersih dan elegan
+        $results = CampingGround::where('is_active', true)
+            ->when($request->filled('name'), function ($query) use ($request) {
+                $query->where('name', 'like', '%' . $request->name . '%');
+            })
+            ->when($request->filled('category'), function ($query) use ($request) {
+                $query->where('category', $request->category);
+            })
+            ->when($request->filled('max_price'), function ($query) use ($request) {
+                $query->where('price_per_night', '<=', $request->max_price);
+            })
+            ->latest() // Data terbaru/ter-update muncul paling atas
+            ->get();
 
         return $this->successResponse($results, "Data camping ground berhasil difilter.");
     }
 
     /**
-     * Menyimpan Data Slot Camping Baru (Fungsi Admin)
+     * Menyimpan Data Slot Camping Baru (Fungsi Admin Endpoint API)
      */
     public function store(StoreCampingGroundRequest $request)
     {
-        // FIX: Seluruh logika validasi, pembuatan slug, dan pemindahan file fisik gambar
-        // HANYA ditangani oleh Service Layer (CampingService). Controller mendelegasikan tugas sepenuhnya.
         
         $camping = $this->service->storeCamping($request->validated());
         
-        return $this->successResponse($camping, "Camping ground berhasil disimpan!", 201);
+        return $this->successResponse($camping, "Area Skyline berhasil disimpan dan dipublikasikan!", 201);
     }
 }

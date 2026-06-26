@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Controller; 
 use App\Models\User;
 use App\Traits\ApiResponse;
 use App\Http\Requests\LoginRequest;
@@ -14,7 +15,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
-use Laravel\Socialite\Facades\Socialite;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Auth\Events\PasswordReset;
 use Carbon\Carbon;
 use Exception;
 
@@ -58,13 +60,12 @@ class AuthController extends Controller
                 ]
             );
 
-            // FIX: Mendelegasikan pengiriman email ke background Job (Asynchronous)
-            // Kasir mencatat pesanan, kurir yang mengantarkan!
+            // Mendelegasikan pengiriman email ke background Job (Asynchronous)
             SendOtpEmailJob::dispatch($email, $otpCode);
             
             Session::put('register_email', $email);
 
-            return redirect()->route('register')->with('success', 'Kode verifikasi OTP berhasil meluncur ke email kamu!');
+            return redirect()->route('register.otp.step2')->with('success', 'Kode verifikasi OTP berhasil meluncur ke email kamu!');
         } catch (Exception $e) {
             return back()->withErrors(['email' => 'Gagal memproses OTP. Silakan coba lagi nanti.'])->withInput();
         }
@@ -121,14 +122,13 @@ class AuthController extends Controller
     {
         try {
             DB::transaction(function () use ($request) {
-                // Generate default avatar dari API UI Avatars berdasarkan nama pengunjung
+                // Buat inisial nama untuk avatar
                 $fullName = strip_tags($request->first_name . ' ' . $request->last_name);
-                $defaultAvatar = 'https://ui-avatars.com/api/?name=' . urlencode($fullName) . '&background=random&color=fff';
+                $defaultAvatar = 'https://ui-avatars.com/api/?name=' . urlencode($fullName) . '&background=10b981&color=fff';
 
                 User::create([
                     'first_name'        => strip_tags($request->first_name),
                     'last_name'         => strip_tags($request->last_name),
-                    'name'              => $fullName,
                     'email'             => Session::get('register_email'),
                     'password'          => Hash::make($request->password),
                     'phone'             => strip_tags($request->phone),
@@ -136,8 +136,8 @@ class AuthController extends Controller
                     'city'              => strip_tags($request->city),
                     'country'           => strip_tags($request->country),
                     'avatar'            => $defaultAvatar, 
-                    'role'              => 'member', 
-                    'email_verified_at' => now(),
+                    'role'              => 'user', 
+                    'email_verified_at' => now(), // Pastikan kolom ini ada di migration
                 ]);
             });
 
@@ -145,12 +145,15 @@ class AuthController extends Controller
             return redirect()->route('login')->with('success', 'Akun kamu berhasil terdaftar! Silakan login.');
 
         } catch (Exception $e) {
-            return back()->with('error', 'Gagal memproses pendaftaran data diri, silakan coba beberapa saat lagi.');
+            // DEBUGGING: Jika masih error, hapus tanda komentar di bawah ini
+            // dd($e->getMessage()); 
+            
+            return back()->with('error', 'Gagal memproses pendaftaran: ' . $e->getMessage());
         }
     }
 
     // ==========================================
-    //                 LOGIN & LOGOUT
+    //                LOGIN & LOGOUT
     // ==========================================
 
     public function login(LoginRequest $request)
@@ -162,7 +165,24 @@ class AuthController extends Controller
             return $this->sendLockoutResponse($request, $seconds);
         }
 
-        if (Auth::attempt($request->only('email', 'password'))) {
+        // =========================================================
+        // FIX UX: CEK JIKA USER DAFTAR VIA GOOGLE TAPI LOGIN MANUAL
+        // =========================================================
+        $user = User::where('email', $request->email)->first();
+
+        // Asumsi: Jika daftar via Google, kolom password kosong (null) atau punya google_id
+        if ($user && empty($user->password)) {
+            RateLimiter::clear($throttleKey);
+            return back()->withErrors([
+                'email' => 'Akun ini terdaftar melalui Google. Silakan klik tombol "Masuk dengan Google" di bawah, atau gunakan fitur "Lupa Password" untuk membuat sandi manual.'
+            ])->withInput($request->only('email'));
+        }
+
+        // Pastikan atribut name pada checkbox di HTML kamu adalah name="remember"
+        $remember = $request->boolean('remember');
+
+        // Lanjut ke pengecekan normal jika punya password
+        if (Auth::attempt($request->only('email', 'password'), $remember)) {
             RateLimiter::clear($throttleKey);
             return $this->sendLoginResponse($request);
         }
@@ -197,56 +217,7 @@ class AuthController extends Controller
     }
 
     // ==========================================
-    //          INTEGRASI GOOGLE LOGIN (SSO)
-    // ==========================================
-
-    public function redirectToGoogle()
-    {
-        return Socialite::driver('google')->redirect();
-    }
-
-    public function handleGoogleCallback()
-    {
-        try {
-            $googleUser = Socialite::driver('google')->user();
-            $user = User::where('email', $googleUser->getEmail())->first();
-
-            if ($user) {
-                Auth::login($user);
-            } else {
-                $names = explode(' ', $googleUser->getName(), 2);
-                
-                $user = User::create([
-                    'first_name'        => strip_tags($names[0] ?? 'Penjelajah'),
-                    'last_name'         => strip_tags($names[1] ?? '-'),
-                    'name'              => strip_tags($googleUser->getName()),
-                    'email'             => $googleUser->getEmail(),
-                    'password'          => Hash::make(Str::random(16)), 
-                    'phone'             => '-', 
-                    'address'           => '-', 
-                    'city'              => '-',
-                    'country'           => 'Indonesia',
-                    'avatar'            => $googleUser->getAvatar(),
-                    'role'              => 'member', 
-                    'email_verified_at' => now(),
-                ]);
-            }
-
-            Session::forget(['register_email', 'email_verified']);
-            request()->session()->regenerate();
-
-            if ($user->role === 'admin') {
-                return redirect()->route('admin.dashboard')->with('success', 'Selamat bekerja kembali, Admin!');
-            }
-            return redirect()->route('home')->with('success', 'Selamat datang, Penjelajah!');
-            
-        } catch (Exception $e) {
-            return redirect()->route('login')->with('error', 'Gagal login menggunakan Google. Silakan coba lagi.');
-        }
-    }
-
-    // ==========================================
-    //          PRIVATE HELPER METHODS
+    //        PRIVATE HELPER METHODS
     // ==========================================
 
     private function sendLockoutResponse(Request $request, $seconds)
@@ -268,10 +239,15 @@ class AuthController extends Controller
         
         if (!$request->expectsJson()) {
             $request->session()->regenerate();
-            if ($user->role === 'admin') {
-                return redirect()->route('admin.dashboard')->with('success', 'Selamat bekerja, Admin CampIn Marketplace!');
+            
+            // FIX: Pengecekan role yang lebih aman (case-insensitive)
+            if (strtolower($user->role) === 'admin') {
+                return redirect()->intended(route('admin.dashboard'))->with('success', 'Selamat bekerja, Admin Skyline Grounds!');
             }
-            return redirect()->route('home')->with('success', 'Selamat datang kembali, Penjelajah!');
+            
+            // FIX UX TERBARU: Memastikan user biasa dilempar ke Landing Page (Beranda), bukan ke halaman riwayat pesanan.
+            // Fitur 'intended' akan tetap mengingat jika sebelumnya user mencoba akses halaman ber-auth seperti form booking.
+            return redirect()->intended(route('home'))->with('success', 'Selamat datang kembali, Penjelajah! Siap untuk petualangan selanjutnya?');
         }
 
         return response()->json([
@@ -282,5 +258,73 @@ class AuthController extends Controller
                 'token' => $user->createToken('auth_token')->plainTextToken
             ]
         ]);
+    }
+
+    // ==========================================
+    //          LUPA & RESET PASSWORD
+    // ==========================================
+
+    /**
+     * Memproses pengiriman link reset password ke email user
+     */
+    public function sendResetLinkEmail(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email|exists:users,email'
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email'    => 'Format email tidak valid.',
+            'email.exists'   => 'Email ini tidak terdaftar di sistem kami.'
+        ]);
+
+        $status = Password::sendResetLink(
+            $request->only('email')
+        );
+
+        return $status === Password::RESET_LINK_SENT
+                    ? back()->with('success', 'Link pemulihan password telah dikirim ke email kamu!')
+                    : back()->with('error', 'Gagal mengirim email pemulihan. Coba lagi nanti.');
+    }
+
+    /**
+     * Menampilkan form untuk membuat password baru (setelah user klik link di email)
+     */
+    public function showResetPasswordForm(Request $request, $token = null)
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => $request->email
+        ]);
+    }
+
+    /**
+     * Memproses penyimpanan password baru ke database
+     */
+    public function resetPassword(Request $request)
+    {
+        $request->validate([
+            'token'    => 'required',
+            'email'    => 'required|email',
+            'password' => 'required|min:8|confirmed',
+        ], [
+            'password.min'       => 'Password minimal harus 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.'
+        ]);
+
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function ($user, $password) {
+                $user->forceFill([
+                    'password' => Hash::make($password)
+                ])->setRememberToken(Str::random(60));
+
+                $user->save();
+                event(new PasswordReset($user));
+            }
+        );
+
+        return $status === Password::PASSWORD_RESET
+                    ? redirect()->route('login')->with('success', 'Password berhasil diubah! Silakan login dengan password baru kamu.')
+                    : back()->with('error', 'Gagal mengubah password. Token mungkin sudah kedaluwarsa.');
     }
 }

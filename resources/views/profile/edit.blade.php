@@ -53,17 +53,25 @@
         
         <form action="{{ route('profile.update') }}" method="POST" enctype="multipart/form-data" id="profileForm">
             @csrf
-            {{-- Tambahkan @method('PUT') atau PATCH jika Route profile.update menggunakan method tersebut --}}
             @method('PUT')
             
             {{-- HEADER PROFILE AREA --}}
             <div class="p-10 pb-6 flex flex-col items-center bg-gradient-to-b from-emerald-50 via-emerald-50/20 to-white relative text-center">
                 
+                {{-- ALERT PESAN SUKSES DARI CONTROLLER --}}
+                @if(session('success'))
+                    <div class="absolute top-4 left-1/2 -translate-x-1/2 w-[90%] max-w-md bg-emerald-500 text-white px-4 py-3 rounded-2xl shadow-xl shadow-emerald-200/50 flex items-center gap-3 animate-[bounce_1s_ease-in-out]">
+                        <i class="fas fa-check-circle text-xl"></i>
+                        <p class="text-xs font-black tracking-wide">{{ session('success') }}</p>
+                    </div>
+                @endif
+
                 {{-- DISPLAY FOTO DENGAN PREVIEW INTERAKTIF --}}
-                <div class="relative group mt-4">
+                <div class="relative group mt-8">
                     <div class="w-32 h-32 rounded-full overflow-hidden border-4 border-white shadow-2xl ring-4 ring-emerald-500/10 bg-white">
+                        {{-- FIX: Hapus file_exists, panggil pakai asset() agar bebas error symlink XAMPP --}}
                         <img id="preview" 
-                             src="{{ $user->avatar && file_exists(public_path('uploads/avatars/'.$user->avatar)) ? asset('uploads/avatars/'.$user->avatar) : 'https://ui-avatars.com/api/?name='.urlencode($user->name ?? 'User').'&background=10b981&color=fff&bold=true' }}" 
+                             src="{{ $user->avatar ? asset('storage/avatars/'.$user->avatar).'?v='.time() : 'https://ui-avatars.com/api/?name='.urlencode($user->first_name.' '.$user->last_name).'&background=10b981&color=fff&bold=true' }}" 
                              class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" 
                              alt="Avatar">
                     </div>
@@ -116,24 +124,40 @@
                     @error('address') <p class="text-[10px] font-bold text-rose-500 mt-1 ml-2">{{ $message }}</p> @enderror
                 </div>
 
-                {{-- BARIS 4: NEGARA & KOTA (SELECT2) --}}
+                {{-- BARIS 4: NEGARA & KOTA (HTML MURNI ANTI GAGAL) --}}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-                    <div class="relative">
+                    {{-- NEGARA (Pakai Select Bawaan DaisyUI - GLOBAL FULL) --}}
+                    <div class="relative flex flex-col">
                         <span class="absolute -top-2 left-4 bg-white px-2 text-[9px] font-black text-slate-400 z-10 tracking-widest">COUNTRY</span>
-                        <select name="country" id="select-country" class="w-full @error('country') border-rose-500 @enderror">
-                            @if($user->country)
-                                <option value="{{ $user->country }}" selected>{{ $user->country }}</option>
+                        <select name="country" class="select select-bordered w-full h-14 rounded-2xl focus:outline-emerald-500 font-bold text-slate-800 text-sm @error('country') border-rose-500 @else border-slate-200 @enderror">
+                            <option value="">Pilih Negara...</option>
+                            @php 
+                                $countries = [
+                                    "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan", "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bhutan", "Bolivia", "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cabo Verde", "Cambodia", "Cameroon", "Canada", "Central African Republic", "Chad", "Chile", "China", "Colombia", "Comoros", "Congo", "Costa Rica", "Croatia", "Cuba", "Cyprus", "Czechia", "Denmark", "Djibouti", "Dominica", "Dominican Republic", "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia", "Fiji", "Finland", "France", "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Greece", "Grenada", "Guatemala", "Guinea", "Guinea-Bissau", "Guyana", "Haiti", "Honduras", "Hungary", "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland", "Israel", "Italy", "Jamaica", "Japan", "Jordan", "Kazakhstan", "Kenya", "Kiribati", "Kuwait", "Kyrgyzstan", "Laos", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg", "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Mauritania", "Mauritius", "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Morocco", "Mozambique", "Myanmar", "Namibia", "Nauru", "Nepal", "Netherlands", "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Korea", "North Macedonia", "Norway", "Oman", "Pakistan", "Palau", "Palestine", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Poland", "Portugal", "Qatar", "Romania", "Russia", "Rwanda", "Saint Kitts and Nevis", "Saint Lucia", "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", "Sweden", "Switzerland", "Syria", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "Uruguay", "Uzbekistan", "Vanuatu", "Venezuela", "Vietnam", "Yemen", "Zambia", "Zimbabwe"
+                                ]; 
+                                $userCountry = old('country', $user->country);
+                            @endphp
+                            
+                            @foreach($countries as $c)
+                                <option value="{{ $c }}" {{ $userCountry == $c ? 'selected' : '' }}>{{ $c }}</option>
+                            @endforeach
+                            
+                            @if($userCountry && !in_array($userCountry, $countries))
+                                <option value="{{ $userCountry }}" selected>{{ $userCountry }}</option>
                             @endif
                         </select>
                         @error('country') <p class="text-[10px] font-bold text-rose-500 mt-1 ml-2">{{ $message }}</p> @enderror
                     </div>
-                    <div class="relative">
+
+                    {{-- KOTA (Pakai Datalist - Bisa Diketik Bebas Tanpa JS!) --}}
+                    <div class="relative flex flex-col">
                         <span class="absolute -top-2 left-4 bg-white px-2 text-[9px] font-black text-slate-400 z-10 tracking-widest">CITY / STATE</span>
-                        <select name="city" id="select-city" class="w-full @error('city') border-rose-500 @enderror">
-                            @if($user->city)
-                                <option value="{{ $user->city }}" selected>{{ $user->city }}</option>
-                            @endif
-                        </select>
+                        <input list="city-list" name="city" value="{{ old('city', $user->city) }}" placeholder="Ketik atau pilih kota..." class="input input-bordered w-full h-14 rounded-2xl focus:outline-emerald-500 font-bold text-slate-800 text-sm @error('city') border-rose-500 @else border-slate-200 @enderror">
+                        <datalist id="city-list">
+                            @foreach(['Bekasi', 'Jakarta', 'Bandung', 'Surabaya', 'Bogor', 'Tangerang', 'Bali', 'Tokyo', 'London', 'New York'] as $city)
+                                <option value="{{ $city }}">
+                            @endforeach
+                        </datalist>
                         @error('city') <p class="text-[10px] font-bold text-rose-500 mt-1 ml-2">{{ $message }}</p> @enderror
                     </div>
                 </div>
@@ -191,37 +215,7 @@
 @push('scripts')
 <script>
     $(document).ready(function() {
-        // 1. Inisialisasi Select2 Premium untuk Negara
-        $('#select-country').select2({
-            placeholder: "Pilih Negara...",
-            allowClear: true,
-            data: [
-                { id: 'Indonesia', text: 'Indonesia' },
-                { id: 'Malaysia', text: 'Malaysia' },
-                { id: 'Singapore', text: 'Singapore' },
-                { id: 'Japan', text: 'Japan' },
-                { id: 'United States', text: 'United States' },
-                { id: 'Germany', text: 'Germany' },
-                { id: 'Australia', text: 'Australia' }
-            ]
-        });
-    
-        // 2. Inisialisasi Select2 Premium untuk Kota
-        $('#select-city').select2({
-            placeholder: "Ketik atau Pilih Kota...",
-            tags: true, 
-            allowClear: true,
-            data: [
-                { id: 'Bekasi', text: 'Bekasi' },
-                { id: 'Jakarta', text: 'Jakarta' },
-                { id: 'Bandung', text: 'Bandung' },
-                { id: 'Surabaya', text: 'Surabaya' },
-                { id: 'Bogor', text: 'Bogor' },
-                { id: 'Tangerang', text: 'Tangerang' }
-            ]
-        });
-
-        // 3. Proteksi Double Submit
+        // Proteksi Double Submit
         $('#profileForm').on('submit', function() {
             const btn = document.getElementById('btnUpdateProfile');
             btn.disabled = true;
@@ -239,7 +233,7 @@
         reader.readAsDataURL(event.target.files[0]);
     }
 
-    // Interactive Show/Hide Password dengan perubahan Icon Mata
+    // Interactive Show/Hide Password
     function togglePass(inputId, iconId) {
         const input = document.getElementById(inputId);
         const icon = document.getElementById(iconId);

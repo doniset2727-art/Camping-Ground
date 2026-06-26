@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller; // Wajib di-import karena beda namespace
+use App\Http\Controllers\Controller; 
 use App\Http\Requests\Admin\SendBroadcastRequest;
 use App\Services\BroadcastService;
 use Exception;
@@ -18,24 +18,26 @@ class BroadcastController extends Controller
      */
     public function index()
     {
+        // Mengambil jumlah pelanggan (User) yang memiliki nomor HP valid
         $targetCount = $this->broadcastService->getTargetCount();
         
         return view('admin.broadcast.broadcast', compact('targetCount'));
     }
 
     /**
-     * Memproses Pengiriman Pesan Massal
+     * Memproses Pengiriman Pesan Massal via Fonnte
      */
     public function send(SendBroadcastRequest $request)
     {
         try {
-            // Mendelegasikan data yang LULUS validasi ke Service Layer
+            // Mendelegasikan pesan yang LULUS validasi ke Mesin Fonnte di Service Layer
             $totalSent = $this->broadcastService->sendMassMessage($request->message);
 
-            return back()->with('success', "🎉 Broadcast berhasil! Pesan sedang dikirim ke {$totalSent} pelanggan.");
+            return back()->with('success', "🎉 Broadcast berhasil meluncur! Pesan sedang diproses untuk dikirim ke {$totalSent} penjelajah.");
 
         } catch (Exception $e) {
-            return back()->with('error', $e->getMessage())->withInput();
+            // Menangkap error jika API Fonnte sedang bermasalah atau token salah
+            return back()->with('error', 'Gagal mengirim broadcast: ' . $e->getMessage())->withInput();
         }
     }
 }

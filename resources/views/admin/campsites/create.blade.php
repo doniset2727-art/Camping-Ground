@@ -15,7 +15,6 @@
 
 <div class="max-w-4xl bg-white rounded-[2.5rem] shadow-sm border border-slate-100 p-10">
     
-    {{-- ALERT VALIDATION ERROR MASSAL (Sebagai Summary) --}}
     @if ($errors->any())
         <div class="bg-rose-50 border-l-4 border-rose-500 text-rose-800 p-5 rounded-r-2xl mb-8 text-sm font-bold animate-in fade-in slide-in-from-top-4">
             <p class="uppercase tracking-wider mb-2 font-black"><i class="fas fa-exclamation-triangle mr-2"></i> Gagal Menyimpan Data:</p>
@@ -34,26 +33,8 @@
             {{-- Nama Area --}}
             <div class="flex flex-col gap-2">
                 <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">Nama Area</label>
-                <input type="text" name="name" value="{{ old('name') }}" placeholder="Contoh: The Whispering River (Slot A)" class="w-full px-5 py-4 bg-slate-50 border @error('name') border-rose-500 focus:ring-rose-500/25 focus:border-rose-500 @else border-slate-100 focus:ring-emerald-500/20 focus:border-emerald-500 @enderror rounded-2xl focus:outline-none focus:ring-2 transition-all font-bold text-slate-700" required>
+                <input type="text" name="name" value="{{ old('name') }}" placeholder="Contoh: The Whispering River (Slot A)" class="w-full px-5 py-4 bg-slate-50 border @error('name') border-rose-500 focus:ring-rose-500/25 @else border-slate-100 focus:ring-emerald-500/20 @enderror rounded-2xl focus:outline-none focus:ring-2 transition-all font-bold text-slate-700" required>
                 @error('name')
-                    <span class="text-rose-500 text-xs font-bold px-2 mt-1 block"><i class="fas fa-info-circle mr-1"></i> {{ $message }}</span>
-                @enderror
-            </div>
-
-            {{-- Harga --}}
-            <div class="flex flex-col gap-2">
-                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">Harga Per Malam (Rp)</label>
-                <input type="number" name="price_per_night" value="{{ old('price_per_night') }}" placeholder="350000" class="w-full px-5 py-4 bg-slate-50 border @error('price_per_night') border-rose-500 focus:ring-rose-500/25 focus:border-rose-500 @else border-slate-100 focus:ring-emerald-500/20 focus:border-emerald-500 @enderror rounded-2xl focus:outline-none focus:ring-2 transition-all font-black text-emerald-600 italic" required>
-                @error('price_per_night')
-                    <span class="text-rose-500 text-xs font-bold px-2 mt-1 block"><i class="fas fa-info-circle mr-1"></i> {{ $message }}</span>
-                @enderror
-            </div>
-
-            {{-- Kapasitas --}}
-            <div class="flex flex-col gap-2">
-                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">Kapasitas Maks (Orang)</label>
-                <input type="number" name="capacity" value="{{ old('capacity') }}" placeholder="4" class="w-full px-5 py-4 bg-slate-50 border @error('capacity') border-rose-500 focus:ring-rose-500/25 focus:border-rose-500 @else border-slate-100 focus:ring-emerald-500/20 focus:border-emerald-500 @enderror rounded-2xl focus:outline-none focus:ring-2 transition-all font-bold text-slate-700" required>
-                @error('capacity')
                     <span class="text-rose-500 text-xs font-bold px-2 mt-1 block"><i class="fas fa-info-circle mr-1"></i> {{ $message }}</span>
                 @enderror
             </div>
@@ -62,10 +43,12 @@
             <div class="flex flex-col gap-2">
                 <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">Kategori Area</label>
                 <div class="relative">
-                    <select name="category" class="w-full px-5 py-4 bg-slate-50 border @error('category') border-rose-500 focus:ring-rose-500/25 focus:border-rose-500 @else border-slate-100 focus:ring-emerald-500/20 focus:border-emerald-500 @enderror rounded-2xl focus:outline-none focus:ring-2 transition-all font-bold text-slate-700 appearance-none cursor-pointer" required>
+                    <select name="category" id="categorySelect" class="w-full px-5 py-4 bg-slate-50 border @error('category') border-rose-500 focus:ring-rose-500/25 @else border-slate-100 focus:ring-emerald-500/20 @enderror rounded-2xl focus:outline-none focus:ring-2 transition-all font-bold text-slate-700 appearance-none cursor-pointer" required>
                         <option value="" disabled {{ old('category') ? '' : 'selected' }}>Pilih Kategori</option>
-                        <option value="Skyline Slots" {{ old('category') === 'Skyline Slots' ? 'selected' : '' }}>Skyline Slots (Exclusive View)</option>
-                        <option value="Explore Slots" {{ old('category') === 'Explore Slots' ? 'selected' : '' }}>Explore Slots (Hidden Gem)</option>
+                        <option value="Regular Camp" {{ old('category') === 'Regular Camp' ? 'selected' : '' }}>Regular Camp</option>
+                        <option value="Glamping Luxe" {{ old('category') === 'Glamping Luxe' ? 'selected' : '' }}>Glamping Luxe</option>
+                        <option value="Explore Slots" {{ old('category') === 'Explore Slots' ? 'selected' : '' }}>Explore Slots</option>
+                        <option value="Open Space" {{ old('category') === 'Open Space' ? 'selected' : '' }}>Open Space</option>
                     </select>
                     <div class="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -78,6 +61,35 @@
                 @enderror
             </div>
 
+            {{-- Harga Area (Per Malam) --}}
+            <div class="flex flex-col gap-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">Harga Sewa Area (Per Malam)</label>
+                <input type="number" name="price_per_night" value="{{ old('price_per_night') }}" placeholder="350000" class="w-full px-5 py-4 bg-slate-50 border @error('price_per_night') border-rose-500 focus:ring-rose-500/25 @else border-slate-100 focus:ring-emerald-500/20 @enderror rounded-2xl focus:outline-none focus:ring-2 transition-all font-black text-emerald-600 italic" required>
+                @error('price_per_night')
+                    <span class="text-rose-500 text-xs font-bold px-2 mt-1 block"><i class="fas fa-info-circle mr-1"></i> {{ $message }}</span>
+                @enderror
+            </div>
+
+            {{-- Harga Tiket Masuk (Fase Hybrid) --}}
+            <div class="flex flex-col gap-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">Harga Tiket Masuk (Per Orang)</label>
+                <input type="number" name="ticket_price" id="ticketPriceInput" value="{{ old('ticket_price', 0) }}" placeholder="15000" class="w-full px-5 py-4 bg-slate-50 border @error('ticket_price') border-rose-500 focus:ring-rose-500/25 @else border-slate-100 focus:ring-sky-500/20 @enderror rounded-2xl focus:outline-none focus:ring-2 transition-all font-black text-sky-600 italic" required>
+                <p id="ticketHint" class="text-[9px] font-medium text-slate-400 italic px-2 mt-1 transition-all"></p>
+                @error('ticket_price')
+                    <span class="text-rose-500 text-xs font-bold px-2 mt-1 block"><i class="fas fa-info-circle mr-1"></i> {{ $message }}</span>
+                @enderror
+            </div>
+
+            {{-- Kapasitas --}}
+            <div class="flex flex-col gap-2 md:col-span-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">Kapasitas Maksimal</label>
+                <input type="number" name="capacity" value="{{ old('capacity') }}" placeholder="Contoh: 50" class="w-full px-5 py-4 bg-slate-50 border @error('capacity') border-rose-500 focus:ring-rose-500/25 @else border-slate-100 focus:ring-emerald-500/20 @enderror rounded-2xl focus:outline-none focus:ring-2 transition-all font-bold text-slate-700" required>
+                <p id="capacityHint" class="text-[9px] font-medium text-slate-400 italic px-2 mt-1 transition-all"></p>
+                @error('capacity')
+                    <span class="text-rose-500 text-xs font-bold px-2 mt-1 block"><i class="fas fa-info-circle mr-1"></i> {{ $message }}</span>
+                @enderror
+            </div>
+
             {{-- Upload Foto Utama --}}
             <div class="flex flex-col gap-2 md:col-span-2">
                 <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2 text-center">Foto Utama Area</label>
@@ -85,16 +97,13 @@
                     
                     <input type="file" name="image" class="hidden" id="imageInput" accept="image/*" required>
                     
-                    {{-- Container Live Preview (Akan Terisi Otomatis via JS) --}}
                     <div id="imagePreviewContainer" class="hidden w-full max-w-xs aspect-video rounded-2xl overflow-hidden shadow-md border border-slate-200 relative mb-2">
                         <img id="imagePreview" src="#" alt="Preview" class="w-full h-full object-cover">
                     </div>
 
                     <label for="imageInput" class="cursor-pointer flex flex-col items-center gap-4" id="uploadLabelContainer">
                         <div class="p-5 bg-white rounded-2xl shadow-sm text-slate-300 group-hover:text-emerald-500 group-hover:scale-110 transition-all">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
+                            <i class="fas fa-cloud-upload-alt text-4xl"></i>
                         </div>
                         <div class="text-center">
                             <p class="text-xs font-black text-slate-400 uppercase tracking-widest mb-1" id="uploadTextHint">Klik untuk Upload Foto</p>
@@ -112,7 +121,7 @@
             {{-- Deskripsi --}}
             <div class="flex flex-col gap-2 md:col-span-2">
                 <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">Deskripsi Lengkap</label>
-                <textarea name="description" rows="5" placeholder="Berikan penjelasan mendalam mengenai fasilitas, keunggulan, dan suasana di area ini..." class="w-full px-5 py-4 bg-slate-50 border @error('description') border-rose-500 focus:ring-rose-500/25 focus:border-rose-500 @else border-slate-100 focus:ring-emerald-500/20 focus:border-emerald-500 @enderror rounded-2xl focus:outline-none focus:ring-2 transition-all font-bold text-slate-700" required>{{ old('description') }}</textarea>
+                <textarea name="description" rows="5" placeholder="Berikan penjelasan mendalam mengenai fasilitas, keunggulan, dan suasana di area ini..." class="w-full px-5 py-4 bg-slate-50 border @error('description') border-rose-500 focus:ring-rose-500/25 @else border-slate-100 focus:ring-emerald-500/20 @enderror rounded-2xl focus:outline-none focus:ring-2 transition-all font-bold text-slate-700" required>{{ old('description') }}</textarea>
                 @error('description')
                     <span class="text-rose-500 text-xs font-bold px-2 mt-1 block"><i class="fas fa-info-circle mr-1"></i> {{ $message }}</span>
                 @enderror
@@ -126,30 +135,59 @@
 </div>
 
 <script>
-    // Real-Time Live Image Preview & File Name Handler
+    // 1. Dynamic Hint & Smart Lock untuk Harga Tiket & Kapasitas
+    const categorySelect = document.getElementById('categorySelect');
+    const capacityHint = document.getElementById('capacityHint');
+    const ticketPriceInput = document.getElementById('ticketPriceInput');
+    const ticketHint = document.getElementById('ticketHint');
+
+    function updateFormLogic() {
+        if(categorySelect.value === 'Open Space') {
+            // Logika Kapasitas
+            capacityHint.innerText = '*Untuk Open Space, isi dengan jumlah KAVLING/LAHAN yang tersedia.';
+            capacityHint.className = 'text-[9px] font-medium text-sky-500 italic px-2 mt-1 transition-all';
+            
+            // Logika Tiket
+            ticketPriceInput.readOnly = false;
+            ticketPriceInput.classList.remove('bg-slate-200', 'cursor-not-allowed', 'text-slate-400');
+            ticketPriceInput.classList.add('bg-slate-50', 'text-sky-600');
+            ticketHint.innerText = '*Wajib diisi. Ini adalah harga tiket masuk per orang.';
+            ticketHint.className = 'text-[9px] font-medium text-sky-500 italic px-2 mt-1 transition-all';
+        } 
+        else if(categorySelect.value !== '') {
+            // Logika Kapasitas
+            capacityHint.innerText = '*Isi dengan batas maksimal orang di dalam SATU tenda/kavling privat.';
+            capacityHint.className = 'text-[9px] font-medium text-slate-400 italic px-2 mt-1 transition-all';
+            
+            // Logika Tiket (Kunci Otomatis ke 0)
+            ticketPriceInput.value = 0;
+            ticketPriceInput.readOnly = true;
+            ticketPriceInput.classList.remove('bg-slate-50', 'text-sky-600');
+            ticketPriceInput.classList.add('bg-slate-200', 'cursor-not-allowed', 'text-slate-400');
+            ticketHint.innerText = '*Area privat tidak dikenakan tiket per orang (Otomatis Rp 0).';
+            ticketHint.className = 'text-[9px] font-medium text-slate-400 italic px-2 mt-1 transition-all';
+        }
+    }
+
+    // Jalankan saat halaman dimuat & saat kategori berubah
+    updateFormLogic();
+    categorySelect.addEventListener('change', updateFormLogic);
+
+    // 2. Real-Time Live Image Preview & File Name Handler
     document.getElementById('imageInput').onchange = function (event) {
         const [file] = this.files;
         if (file) {
-            // 1. Tampilkan Teks Nama File
-            const fileName = file.name;
-            const nameDisplay = document.getElementById('fileName');
-            nameDisplay.innerHTML = '<i class="fas fa-file-image mr-1"></i> Terpilih: ' + fileName;
-            nameDisplay.classList.remove('hidden');
+            document.getElementById('fileName').innerHTML = '<i class="fas fa-file-image mr-1"></i> Terpilih: ' + file.name;
+            document.getElementById('fileName').classList.remove('hidden');
 
-            // 2. Tampilkan Real Image Preview Rendering
-            const previewContainer = document.getElementById('imagePreviewContainer');
-            const previewImage = document.getElementById('imagePreview');
-            const uploadTextHint = document.getElementById('uploadTextHint');
-            
-            previewImage.src = URL.createObjectURL(file);
-            previewContainer.classList.remove('hidden');
-            uploadTextHint.innerText = "Ganti Foto Utama"; // Ubah instruksi tulisan
+            document.getElementById('imagePreview').src = URL.createObjectURL(file);
+            document.getElementById('imagePreviewContainer').classList.remove('hidden');
+            document.getElementById('uploadTextHint').innerText = "Ganti Foto Utama";
         }
     };
 
-    // Robust UX Protection: Cegah Double-Submit Form
+    // 3. Robust UX Protection: Cegah Double-Submit Form
     document.getElementById('createCampsiteForm').addEventListener('submit', function(e) {
-        // Cek validitas form HTML5 sebelum mengunci tombol
         if (this.checkValidity()) {
             const btn = document.getElementById('btnPublish');
             btn.disabled = true;

@@ -43,6 +43,15 @@ return [
         'redirect'      => env('GOOGLE_REDIRECT_URL'),
     ],
 
+    // Integrasi Midtrans Payment Gateway
+    'midtrans' => [
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
+        'is_sanitized' => env('MIDTRANS_IS_SANITIZED', true),
+        'is_3ds' => env('MIDTRANS_IS_3DS', true),
+    ],
+
     'fonnte' => [
         'token' => env('FONNTE_TOKEN'),
     ],

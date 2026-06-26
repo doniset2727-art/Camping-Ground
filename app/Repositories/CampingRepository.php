@@ -27,11 +27,46 @@ class CampingRepository
     }
 
     /**
+     * Mencari data area camping spesifik berdasarkan ID (Digunakan untuk proses Edit & Delete)
+     */
+    public function findById($id): ?CampingGround
+    {
+        return CampingGround::findOrFail($id);
+    }
+
+    /**
+     * Mencari data area camping spesifik berdasarkan Slug (Digunakan untuk URL Detail di Frontend)
+     */
+    public function findBySlug(string $slug): ?CampingGround
+    {
+        return CampingGround::where('slug', $slug)
+            ->where('is_active', true) // Pastikan hanya bisa dilihat jika statusnya aktif
+            ->firstOrFail();
+    }
+
+    /**
      * Menyimpan data area camping baru ke database
      */
     public function create(array $data): CampingGround
     {
-        // Namespace \App\Models\ dihapus karena sudah di-import di atas
         return CampingGround::create($data);
+    }
+
+    /**
+     * Memperbarui data area camping yang sudah ada di database
+     */
+    public function update($id, array $data): bool
+    {
+        $campsite = $this->findById($id);
+        return $campsite->update($data);
+    }
+
+    /**
+     * Menghapus data area camping dari database
+     */
+    public function delete($id): bool
+    {
+        $campsite = $this->findById($id);
+        return $campsite->delete();
     }
 }

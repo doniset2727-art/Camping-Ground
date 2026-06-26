@@ -6,34 +6,28 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Support\Str; // Ditambahkan untuk fitur pengecekan string
 
 class CampingGround extends Model
 {
     use HasFactory;
 
-    /**
-     * Boot model untuk menambahkan Global Scope 'is_active'.
-     * Dengan ini, semua query otomatis hanya mengambil data yang aktif.
-     */
-    protected static function booted()
-    {
-        static::addGlobalScope('active', function (Builder $builder) {
-            $builder->where('is_active', true);
-        });
-    }
-
+    // Proteksi Keamanan: Hanya kolom ini yang boleh diisi melalui form/service
     protected $fillable = [
         'name',
         'slug',
         'category',
         'price_per_night',
+        'ticket_price',
         'capacity',
         'description',
         'image',
         'is_active'
     ];
 
-    protected $appends = ['image_url'];
+    // Menambahkan virtual attribute agar otomatis ikut terpanggil saat menjadi JSON/API
+    protected $appends = ['image_url', 'avg_rating'];
 
     protected function casts(): array
     {
@@ -44,7 +38,18 @@ class CampingGround extends Model
         ];
     }
 
-    // --- RELATIONSHIPS ---
+    // --- 1. LOCAL SCOPES ---
+    
+    /**
+     * Panggil ini di Landing Page: CampingGround::active()->get()
+     * Jangan pakai ini di Admin, biar Admin bisa lihat semua data.
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('is_active', true);
+    }
+
+    // --- 2. RELATIONSHIPS ---
 
     public function reviews(): HasMany
     {
@@ -53,22 +58,44 @@ class CampingGround extends Model
 
     public function bookings(): HasMany
     {
-        // Pastikan nama kolom foreign key di tabel bookings adalah 'camping_ground_id'
         return $this->hasMany(Booking::class, 'camping_ground_id');
     }
 
-    // --- ACCESSORS ---
+    // --- 3. ACCESSORS (Virtual Attributes) ---
 
     /**
-     * FIX: Mengubah jalur asset agar sesuai dengan yang digunakan di Controller/View
-     * Menggunakan folder 'uploads/campsites/' agar konsisten.
+     * Dapatkan URL gambar dengan aman (Super Smart Fallback)
      */
-    public function getImageUrlAttribute(): string
+    protected function imageUrl(): Attribute
     {
-        if ($this->image && file_exists(public_path('uploads/campsites/' . $this->image))) {
-            return asset('uploads/campsites/' . $this->image);
-        }
-        // Fallback ke gambar default jika tidak ditemukan
-        return asset('images/default-campsite.jpg');
+        return Attribute::make(
+            get: function () {
+                // 1. Cek apakah ada file foto fisik di folder public
+                if ($this->image && file_exists(public_path('uploads/campsites/' . $this->image))) {
+                    return asset('uploads/campsites/' . $this->image);
+                }
+
+                // 2. Jika foto tidak ada/dihapus, Backend otomatis mengirimkan gambar estetik sesuai kategorinya!
+                if (Str::contains($this->category, 'Glamping')) {
+                    return 'https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=800&q=80';
+                } elseif (Str::contains($this->category, 'Regular')) {
+                    return 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&fit=crop&w=800&q=80';
+                }
+                
+                // 3. Fallback terakhir jika kategori tidak dikenali
+                return 'https://images.unsplash.com/photo-1504280390467-3335b40d750d?auto=format&fit=crop&w=800&q=80';
+            }
+        );
+    }
+
+    /**
+     * Dapatkan rata-rata rating otomatis untuk ditampilkan di Frontend
+     * Bisa langsung dipanggil di blade: {{ $campsite->avg_rating }}
+     */
+    protected function avgRating(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => round($this->reviews()->avg('rating') ?? 0, 1)
+        );
     }
 }

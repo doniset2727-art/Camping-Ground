@@ -27,13 +27,15 @@ class ReviewController extends Controller
                 $request->validated()
             );
 
-            $successMsg = "Hore! Ulasan petualanganmu berhasil diterbitkan.";
+            $successMsg = "Hore! Ulasan petualanganmu berhasil diterbitkan. Terima kasih!";
             
             // Hybrid Response (JSON untuk API/AJAX, Redirect untuk Web biasa)
             if ($request->wantsJson()) {
                 return $this->successResponse($review, $successMsg, 201);
             }
-            return back()->with('success', $successMsg);
+            
+            // FIX: Setelah sukses, lempar kembali ke Landing Page tepat di bagian ulasan
+            return redirect('/#reviews')->with('success', $successMsg);
 
         } catch (Exception $e) {
             // Menangkap error logika bisnis dari Service Layer (seperti Anti-Spam / Belum Bayar)
@@ -42,6 +44,7 @@ class ReviewController extends Controller
             if ($request->wantsJson()) {
                 return $this->errorResponse($e->getMessage(), $statusCode);
             }
+            
             return back()->withErrors(['review_error' => $e->getMessage()])->withInput();
         }
     }

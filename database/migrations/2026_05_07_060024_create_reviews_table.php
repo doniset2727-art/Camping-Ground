@@ -14,13 +14,14 @@ return new class extends Migration
         Schema::create('reviews', function (Blueprint $table) {
             $table->id();
             
-            // Menggunakan onDelete('cascade') agar data review terhapus 
-            // jika user atau camping ground dihapus.
+            // Relasi ke User & Tempat Camping
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->foreignId('camping_ground_id')->constrained()->onDelete('cascade');
             
+            // FIX SEALUR: Integrasikan langsung kolom booking_id sebagai pengunci Anti-Spam Invoice
+            $table->foreignId('booking_id')->constrained()->onDelete('cascade');
+            
             // Menggunakan unsignedTinyInteger karena rating 1-5 cukup kecil.
-            // Bisa tambahkan index jika query pencarian berdasarkan rating sering dilakukan.
             $table->unsignedTinyInteger('rating')->comment('Rating 1-5'); 
             
             $table->text('comment');

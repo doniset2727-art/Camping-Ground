@@ -1,4 +1,4 @@
-@extends('layouts.admin.app') {{-- FIX PATH LAYOUT: Mengarah ke app.blade.php yang sudah kita rapikan --}}
+@extends('layouts.admin.app')
 
 @section('title', 'Hasil Verifikasi Tiket - Skyline Grounds')
 
@@ -39,7 +39,10 @@
         <div class="bg-slate-50 rounded-3xl p-6 text-left space-y-4 mb-8 border border-slate-100 shadow-inner">
             <div class="relative pb-1">
                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Nama Penjelajah</p>
-                <p class="font-black text-slate-900 uppercase italic text-sm truncate">{{ $booking->user->name ?? 'Grounded Explorer' }}</p>
+                {{-- FIX: Menggunakan first_name dan last_name agar tidak error 500 --}}
+                <p class="font-black text-slate-900 uppercase italic text-sm truncate">
+                    {{ $booking->user->first_name ?? 'Grounded' }} {{ $booking->user->last_name ?? 'Explorer' }}
+                </p>
             </div>
             
             <div class="relative pb-1">
@@ -49,7 +52,6 @@
 
             <div class="relative pb-1">
                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Area Kamping Terpilih</p>
-                {{-- FIX: Sinkronisasi Single Source of Truth menggunakan campingGround --}}
                 <p class="font-black text-slate-900 uppercase italic text-sm">{{ $booking->campingGround->name ?? 'Skyline Space Slot' }}</p>
             </div>
 
@@ -70,10 +72,20 @@
             @endif
         </div>
 
-        {{-- BUTTON BACK TO MONITOR --}}
-        <a href="{{ route('admin.dashboard') }}" class="block w-full bg-slate-900 text-white py-4 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] hover:bg-emerald-600 transition-all shadow-md shadow-slate-900/10 border-none no-underline">
-            Kembali ke Dashboard
-        </a>
+        {{-- BUTTON ACTIONS --}}
+        <div class="space-y-3">
+            {{-- FIX: Tambahan Tombol Cetak Struk Kasir / Thermal --}}
+            {{-- Hanya muncul jika tiketnya Valid --}}
+            @if(in_array(strtolower($booking->status), ['success', 'settlement', 'capture', 'checked_in']))
+                <a href="{{ route('admin.bookings.receipt', $booking->id) }}" target="_blank" class="flex items-center justify-center gap-2 w-full bg-emerald-100 text-emerald-700 border border-emerald-200 py-4 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] hover:bg-emerald-500 hover:text-white transition-all shadow-sm no-underline cursor-pointer">
+                    <i class="fas fa-print"></i> Cetak Struk Kasir
+                </a>
+            @endif
+
+            <a href="{{ route('admin.dashboard') }}" class="flex items-center justify-center gap-2 w-full bg-slate-900 text-white py-4 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] hover:bg-slate-800 transition-all shadow-md shadow-slate-900/10 border-none no-underline">
+                <i class="fas fa-arrow-left"></i> Kembali ke Dashboard
+            </a>
+        </div>
     </div>
 </div>
 @endsection

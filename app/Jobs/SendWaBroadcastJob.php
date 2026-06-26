@@ -8,19 +8,27 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Http;
+use Throwable;
 
 class SendWaBroadcastJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public $phoneNumbers; // Bisa string tunggal atau array
-    public $message;
-    public $delaySeconds;
+    public $phoneNumbers; // Bisa menerima array maupun string tunggal
+    public string $message;
+    public int $delaySeconds;
+
+    /**
+     * Tentukan batas maksimal percobaan jika server API Fonnte sedang gangguan.
+     * (Mencegah job nyangkut selamanya).
+     */
+    public int $tries = 3;
 
     /**
      * Create a new job instance.
      */
-    public function __construct($phoneNumbers, $message, $delaySeconds = 1)
+    public function __construct($phoneNumbers, string $message, int $delaySeconds = 2)
     {
         $this->phoneNumbers = $phoneNumbers;
         $this->message = $message;
@@ -32,37 +40,43 @@ class SendWaBroadcastJob implements ShouldQueue
      */
     public function handle(): void
     {
-        // Konversi array nomor telepon menjadi string dipisahkan koma untuk Fonnte
+        // 1. Format target nomor WA (Fonnte meminta format pisahan koma untuk broadcast massal)
         $target = is_array($this->phoneNumbers) ? implode(',', $this->phoneNumbers) : $this->phoneNumbers;
 
-        $curl = curl_init();
-        curl_setopt_array($curl, array(
-            CURLOPT_URL => 'https://api.fonnte.com/send',
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => '',
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 0,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => 'POST',
-            CURLOPT_POSTFIELDS => array(
-                'target' => $target,
-                'message' => $this->message,
-                'delay' => $this->delaySeconds, // Jeda per pesan
-            ),
-            CURLOPT_HTTPHEADER => array(
-                'Authorization: ' . env('FONNTE_TOKEN')
-            ),
-        ));
+        // 2. Ambil token murni dari config agar aman saat dicache di production
+        $token = config('services.fonnte.token');
 
-        $response = curl_exec($curl);
-        $error = curl_error($curl);
-        curl_close($curl);
-
-        if ($error) {
-            Log::error("Fonnte Broadcast Error: " . $error);
-        } else {
-            Log::info("Fonnte Broadcast Success: " . $response);
+        if (empty($token)) {
+            Log::error("Fonnte Broadcast Aborted: Token belum disetting di konfigurasi!");
+            return;
         }
+
+        // 3. Eksekusi API menggunakan Laravel HTTP Client
+        $response = Http::withHeaders([
+            'Authorization' => $token
+        ])->post('https://api.fonnte.com/send', [
+            'target'  => $target,
+            'message' => $this->message,
+            'delay'   => (string) $this->delaySeconds, // Fonnte lebih stabil jika delay dikirim sebagai string
+        ]);
+
+        // 4. Cek hasil dan catat ke Log Server
+        if ($response->successful()) {
+            $totalDiproses = count(explode(',', $target));
+            Log::info("Fonnte Broadcast Success: {$totalDiproses} nomor diproses. Respon: " . $response->body());
+        } else {
+            Log::error("Fonnte Broadcast Failed: " . $response->body());
+            
+            // Lemparkan exception agar Laravel mencoba mengulang Job ini (retry)
+            $response->throw(); 
+        }
+    }
+
+    /**
+     * Tangkap dan catat error jika job gagal total setelah 3x percobaan.
+     */
+    public function failed(Throwable $exception): void
+    {
+        Log::error("Fonnte Job Error Kritis: Gagal mengirim pesan WA Broadcast setelah {$this->tries}x percobaan. Pesan error: {$exception->getMessage()}");
     }
 }

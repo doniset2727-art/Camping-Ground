@@ -7,33 +7,39 @@ use Illuminate\Foundation\Http\FormRequest;
 class LoginRequest extends FormRequest
 {
     /**
-     * Tentukan apakah pengguna diizinkan untuk membuat request ini.
+     * Tentukan apakah pengunjung diizinkan untuk membuat request ini.
      */
     public function authorize(): bool
     {
-        return true; // Publik, siapa saja bisa mencoba login
+        return true; // Publik, siapa saja (termasuk tamu) bisa mencoba login
     }
 
     /**
-     * Aturan validasi yang diterapkan pada request.
+     * Aturan validasi yang diterapkan pada request login.
      */
     public function rules(): array
     {
         return [
-            'email'    => 'required|email',
-            'password' => 'required',
+            'email'    => ['required', 'string', 'email'],
+            'password' => ['required', 'string'],
+            'remember' => ['nullable', 'boolean'], 
         ];
     }
 
     /**
-     * Pesan kustom jika validasi gagal.
+     * Pesan kustom bahasa Indonesia jika pengunjung salah isi form.
      */
     public function messages(): array
     {
         return [
-            'email.required'    => 'Alamat email wajib diisi.',
-            'email.email'       => 'Format email tidak valid.',
-            'password.required' => 'Kata sandi wajib diisi.',
+            'email.required'    => 'Alamat email wajib diisi, Penjelajah.',
+            'email.string'      => 'Format input email tidak valid.',
+            'email.email'       => 'Format email tidak sesuai atau tidak dikenali.',
+            
+            'password.required' => 'Kata sandi wajib diisi untuk masuk.',
+            'password.string'   => 'Format kata sandi tidak valid.',
+            
+            'remember.boolean'  => 'Pilihan Ingat Saya tidak valid.',
         ];
     }
 }
